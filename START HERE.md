@@ -10,6 +10,7 @@ Each subject folder has an **`Endsem RUN`** folder with:
 
 - **Unit 1 to Unit 5** PDFs: one exam-focused doc per syllabus unit, written to teach from zero (plain-words explanation first, then the exam definition, examples, and every topic tagged **Quick** or **Slow down**). Every 2025 endsem question sits inside the unit at the topic it belongs to, fully solved.
 - **Endsem Solved 2025.pdf**: the whole 2025 endsem paper, every part (OR options included) solved, with a note of which unit teaches each answer.
+- Microprocessor also has **Crash Doc - Last 7 Hours.pdf**: one doc built from the 2022–2025 endsems and the 2022 minor, grouped by question slot (Q1–Q5), with a 7-hour plan and every repeat question answered. All programs were checked on the simulator.
 - `md/`: the editable sources (and `md/images/` for figures). Re-render a PDF with `python tools/md2pdf.py "<file>.md"` from the acads folder.
 
 | Subject | Units | Notes on the 2025 paper |
