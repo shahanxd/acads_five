@@ -80,287 +80,447 @@ All numbers were recomputed by script.
 
 ---
 
-## Part 2: The 2025 paper, every question answered
+## Part 2: The 2025 paper, every question with the full answer
 
-### Q1(a) (4.5): the layers in a file transfer
+These are the complete answers from the solved 2025 paper, not shortened. Every part is here, OR options included.
 
-> Compare how the Physical, Data Link, Network and Transport layers help transfer a file from one laptop to another across different LANs connected by routers. Explain (i) the data unit, (ii) the address type, (iii) the devices, (iv) the type of delivery. Draw a diagram.
+### Question 1
 
-| Layer | Data unit | Address | Devices | Delivery | Job in the transfer |
+> **Endsem 2025 · Q1(a) · 4.5 marks**
+> Compare and discuss how each of the layers Physical, Data Link, Network and Transport helps in transferring a file from one laptop to another across different LANs connected by routers. Explain (i) the data unit at each layer, (ii) the address type used, (iii) the networking devices involved, (iv) the type of data delivery. Draw a simple diagram showing how data moves across layers.
+
+**Answer.**
+
+Laptop A (on LAN 1) sends a file to Laptop B (on LAN 2); the LANs are joined by a router.
+
+| Layer | (i) Data unit | (ii) Address | (iii) Devices | (iv) Delivery | Role in the file transfer |
 | --- | --- | --- | --- | --- | --- |
-| Transport | Segment | **Port** (e.g. 21 FTP) | End hosts | **Process to process** (end-to-end) | Splits the file, numbers segments, ACKs, retransmits |
-| Network | Packet | **IP** (logical) | **Router** | **Host to host** across networks | Source and destination IP; routers choose the path |
-| Data link | Frame | **MAC** (physical) | **Switch**, NIC | **Hop to hop** | Frames each packet for the next hop; CRC |
-| Physical | Bits | None | Hub, repeater, cable | Bit by bit | Turns frames into signals |
+| Transport | Segment (TCP) | Port number (e.g. 21 for FTP) | End hosts only | **Process-to-process** (end-to-end), reliable | Splits the file into segments, numbers them, gets ACKs, retransmits losses, reorders |
+| Network | Packet / datagram | IP address (logical, global) | **Router** | **Host-to-host** (source to destination across networks) | Puts A's and B's IP in every packet; routers pick the path between LANs |
+| Data link | Frame | MAC address (physical, local) | **Switch**, bridge, NIC | **Hop-to-hop** (node-to-node on one link) | Frames each packet for the next hop; MAC addresses are rewritten at every router; CRC catches errors |
+| Physical | Bit | None | Hub, repeater, cables, NIC transceiver | **Bit-by-bit** over the medium | Turns frames into electrical / radio signals |
 
-**Key point:** the IP addresses stay the same end to end, but the **MAC addresses change at every router**.
+The key idea for the "compare": **IP addresses stay the same end to end, but MAC addresses change at every hop**, because the data link layer only cares about getting to the next device. Ports pick the application on the final machine.
 
 ```
- Laptop A                 Router                 Laptop B
- Transport ......... segments (ports) .......... Transport
- Network   --packet-->  [Network]  --packet-->   Network
- Data link --frame--->  [DL | PHY] --frame--->   Data link
- Physical  ~~bits~~~>              ~~bits~~~>    Physical
-   (LAN 1 switch)                    (LAN 2 switch)
+ Laptop A                     Router                     Laptop B
++-----------+                                          +-----------+
+| Transport | ............ segments (ports) ........... | Transport |
+| Network   | --packet-->  +---------+  --packet-->     | Network   |
+| Data link | --frame--->  | Network |  --frame--->     | Data link |
+| Physical  | ~~bits~~~~>  | DL | PHY|  ~~bits~~~~>     | Physical  |
++-----------+   (LAN 1,    +---------+   (LAN 2,        +-----------+
+                switch)                  switch)
+ Router works up to layer 3 only; switches up to layer 2.
 ```
 
-### Q1(b)(i) (2): reliability over IP
+**Transport = segments, ports, end-to-end; network = packets, IP, routers, host-to-host; data link = frames, MAC, switches, hop-to-hop; physical = bits, no address, hubs and cables.**
 
-> In TCP/IP, how does the transport layer give reliable delivery when IP is unreliable and connectionless?
 
-TCP adds reliability end to end:
+> **Endsem 2025 · Q1(b)(i) · 2 marks**
+> In the TCP/IP suite, explain how the transport layer provides reliable data delivery even when the underlying network layer (IP) is unreliable and connectionless.
 
-1. **3-way handshake** (SYN, SYN-ACK, ACK) to set up the connection.
-2. **Sequence numbers** to reorder segments and drop duplicates.
-3. **Cumulative ACKs.**
-4. **A timeout** that triggers retransmission.
-5. **A checksum** to catch corrupted segments.
-6. **Sliding-window flow control.**
-7. **Congestion control.**
+**Answer.**
 
-UDP runs over the same IP without any of this, which is why the transport layer can be both connection-oriented and connectionless.
+TCP adds reliability **end to end**, using these mechanisms:
 
-### Q1(b)(ii) (2.5): packet vs circuit switching
+1. **Connection setup (3-way handshake: SYN, SYN-ACK, ACK):** both sides agree on starting sequence numbers before data flows.
+2. **Sequence numbers:** every byte is numbered, so the receiver can put out-of-order segments back in order and drop duplicates.
+3. **Acknowledgements:** the receiver confirms what it got (cumulative ACKs).
+4. **Retransmission on timeout:** if no ACK arrives in time, the segment is resent, so losses are repaired.
+5. **Checksum:** detects corrupted segments, which are discarded (and later resent).
+6. **Flow control (sliding window):** the receiver advertises how much it can accept, so it is never flooded.
+7. **Congestion control:** TCP slows down when the network is congested, preventing mass losses.
 
-> Comment with justification: (A) Packet switching gives better bandwidth utilisation than circuit switching. (B) Packet switching gives less variation in delay. (C) Packet switching needs more per-packet processing. (D) Packet switching can lead to reordering, unlike circuit switching.
+**TCP turns IP's best-effort service into a reliable byte stream with sequence numbers, ACKs, timeouts and retransmission, checksums, and flow/congestion control.**
 
-| Statement | Verdict | Justification |
-| --- | --- | --- |
-| A | **True** | Links are shared on demand (statistical multiplexing); no reserved bandwidth sits idle |
-| B | **False** | Queue lengths change, so delay varies (jitter). A circuit's delay is fixed after setup |
-| C | **True** | Every packet's header is read and routed at every router. A circuit decides once, at setup |
-| D | **True** | Datagrams can take different paths. A circuit is one path, so order is kept |
 
-### Q1(b')(i) (2.5, OR): stale ARP cache
+> **Endsem 2025 · Q1(b)(ii) · 2.5 marks**
+> Comment with justification: (A) Packet switching gives better bandwidth utilization than circuit switching. (B) Packet switching results in less variation in delay than circuit switching. (C) Packet switching needs more per-packet processing than circuit switching. (D) Packet switching can lead to reordering, unlike circuit switching.
 
-> What problems arise if IP addressing is correct but the MAC mapping is wrong because of an outdated ARP cache? How does it affect port-based communication?
+**Answer.**
 
-- Frames go to the **wrong MAC**. The wrong host drops them, because the IP isn't its own, or nobody receives them at all.
-- The IP is right but delivery on a LAN goes by MAC, so the packets **never reach the right host**.
-- Ports are read only by the destination's transport layer, so **no segment ever reaches the port**. TCP times out and keeps retransmitting; UDP data is simply lost. The application looks "down".
-- It is also a security risk: **ARP spoofing**.
-- Fix: the entry expires (ARP timeout), or a gratuitous ARP updates everyone.
+**(A) True.** In circuit switching, the reserved bandwidth sits idle whenever the user is silent. Packet switching shares links among all users on demand (**statistical multiplexing**), so idle gaps get used by others.
 
-### Q1(b')(ii) (2, OR): no flow control at the data link layer
+**(B) False.** It's the opposite. Packets wait in router queues whose length keeps changing, so delay varies a lot (**jitter**). Circuit switching has a fixed path and reserved capacity, so after setup the delay is nearly constant.
 
+**(C) True.** Every packet carries a header that each router must read, look up in the routing table and forward (store-and-forward). In circuit switching, the route is decided once at setup; afterwards data just flows with no per-unit decisions.
+
+**(D) True.** In datagram packet switching, packets may take different routes with different delays, so they can arrive out of order (TCP reorders them). A circuit is one fixed path, so order is always preserved.
+
+**A true, B false (packet switching has MORE delay variation), C true, D true.**
+
+
+> **Endsem 2025 · Q1(b')(i) · 2.5 marks**
+> What problems could arise if IP addressing is correct but MAC addressing is incorrectly mapped due to an outdated ARP cache? How might this affect port-based communication?
+
+**Answer.**
+
+**ARP** (Address Resolution Protocol) maps an IP address to the MAC address of the machine on the local link. Hosts cache these mappings. If a cache entry is stale (e.g. the target's NIC was replaced, or its IP was given to another machine by DHCP):
+
+- Frames are sent to the **wrong MAC**: either to a different machine, which discards them because the IP isn't its own, or to no one at all.
+- The packet has the **right IP**, but it never reaches the right host, because delivery on a LAN happens by MAC. So routing looks "correct" while delivery fails silently.
+- **Effect on ports:** port numbers are read only by the transport layer of the *destination* host. Since the frames never reach it, no segment reaches the intended port. TCP connections time out, retransmissions pile up, and applications see the server as down. UDP data is simply lost.
+- It also opens a **security** hole: an attacker can poison caches (ARP spoofing) to receive traffic meant for others.
+- Fix: the entry expires (ARP timeout), or the host sends a **gratuitous ARP** to update everyone.
+
+**A wrong ARP entry sends correct IP packets to the wrong MAC, so they never reach the destination's transport layer and its ports; connections time out.**
+
+
+> **Endsem 2025 · Q1(b')(ii) · 2 marks**
 > How does the absence of flow control at the data link layer lead to buffer overflows at the transport layer? Discuss the cascading effects.
 
-The chain:
+**Answer.**
 
-1. A fast sender floods a slow node, its buffers fill, and **frames are dropped**.
-2. TCP sees losses, times out and **retransmits**, which adds even more load.
-3. The transport layer's buffers overflow as well.
-4. More duplicates and more reordering.
-5. **Throughput collapses** (congestion collapse): the link is busy, but mostly with repeated data.
+Without data-link flow control, a fast sender keeps pushing frames faster than the receiving node can process. The receiver's buffers fill and **frames are dropped**. The chain reaction:
 
-### Q2(a) (4.5): Go-Back-N windows
+1. **Drops at the link** look like losses to the layers above.
+2. **Transport retransmits:** TCP times out and resends, adding *even more* traffic onto the already overloaded link.
+3. **Receiver buffers overflow further:** retransmissions plus new data arrive faster than the transport layer can hand data to the application, so its buffers overflow too.
+4. **Duplicates and reordering** grow, wasting more processing.
+5. **Throughput collapses** (a congestion collapse in the worst case): the link is busy, but mostly with repeated data, and delay shoots up.
 
-> In Go-Back-N ARQ, explain why the sender's window is 2ⁿ − 1 while the receiver's window is 1. How does the protocol handle (i) duplicate frames, (ii) lost frames, (iii) lost ACKs?
+**No flow control at layer 2 causes frame drops, which trigger transport retransmissions, which add more load, so buffers overflow at every level and useful throughput collapses.**
 
-- **Why 2ⁿ − 1.** Take n = 2, so the sequence numbers are 0–3. If the window were 4: the sender sends 0, 1, 2, 3, and **all the ACKs are lost**. The receiver now expects 0 again. The sender times out and resends the old 0, and the receiver **accepts it as new**: a silent error. With a window of 3 (frames 0, 1, 2), the receiver expects 3, so a resent 0 is recognised as a duplicate.
-- **Receiver window = 1.** GBN accepts frames strictly in order, so it only ever needs to hold the next expected frame.
-- **(i) Duplicate frame:** discarded, and the last in-order frame is ACKed again.
-- **(ii) Lost frame:** the frames after it arrive out of order and are discarded. The lost frame's timer expires, and the sender **goes back** and resends it and every frame after it.
-- **(iii) Lost ACK:** ACKs are **cumulative**, so a later ACK covers it. If every ACK is lost, the timeout resends the window, and the receiver discards those as duplicates and ACKs again.
 
-### Q2(b) (4.5): framing
+---
 
-> Encoding: A = 01000111, B = 11100011, FLAG = 01111110, ESC = 11100000. Show the bits sent for the frame A ESC D FLAG using (i) character count, (ii) flag bytes with byte stuffing, (iii) flags with bit stuffing.
+### Question 2
 
-Assume **D = B** (the paper gives no code for D) and an 8-bit ESC. **Write both assumptions in the paper.**
+> **Endsem 2025 · Q2(a) · 4.5 marks**
+> In Go-Back-N ARQ, explain why the sender's window size is $2^n - 1$, while the receiver's window size is limited to 1. Describe how the protocol handles (i) duplicate frames, (ii) lost frames, (iii) lost acknowledgments.
 
-(i) **Character count:** 4 characters + the count byte itself = 5.
+**Answer.**
+
+**Why sender window = $2^n - 1$:** with n bits, sequence numbers are 0 to $2^n - 1$, i.e. $2^n$ numbers. Suppose n = 2 (numbers 0–3) and the window were 4. The sender sends 0, 1, 2, 3, and **all four ACKs are lost**. The receiver, having received them, now expects 0 (the next round). The sender times out and resends the old 0. The receiver accepts this **old frame as a new one**: a duplicate gets through, which is a silent error. With the window at $2^n - 1$ = 3 (frames 0, 1, 2), the receiver then expects 3, so a resent 0 is recognised as a duplicate and discarded. Keeping one number unused removes the ambiguity.
+
+**Why receiver window = 1:** GBN accepts frames **strictly in order**. The receiver only ever waits for one specific sequence number, the next expected one, and discards anything else. So it needs space for just one frame, which keeps the receiver simple (no buffering, no reordering).
+
+**(i) Duplicate frames:** the frame's sequence number isn't the expected one, so the receiver **discards** it and re-sends an ACK for the last in-order frame (so the sender learns where it stands).
+
+**(ii) Lost frame:** say frame 2 is lost. Frames 3, 4 … arrive out of order and are **discarded**. No ACK for 2 arrives, so the sender's **timer for frame 2 expires** and it **goes back**, resending 2 and every frame after it.
+
+**(iii) Lost acknowledgment:** ACKs are **cumulative**, so if ACK 2 is lost but ACK 4 arrives, ACK 4 confirms frames up to 3 as well; nothing is resent. If all ACKs for the window are lost, the timer expires, the sender resends the window, and the receiver discards those as duplicates while re-ACKing.
+
+**Sender window 2ⁿ − 1 stops an old frame being taken as new after a wrap; receiver window 1 because GBN accepts only in order. Duplicates are discarded, a lost frame makes the sender go back N, and a lost ACK is covered by a later cumulative ACK or a timeout.**
+
+
+> **Endsem 2025 · Q2(b) · 4.5 marks**
+> The following character encoding is used in a data link protocol: A: 01000111; B: 11100011; FLAG: 01111110; ESC: 11100000. Show the bit sequence transmitted for the four-character frame A ESC D FLAG when using (i) character count, (ii) flag bytes with byte stuffing, (iii) starting and ending flag bytes with bit stuffing.
+
+**Answer.**
+
+Two typos to handle first (write these assumptions in the exam): **D has no encoding given**, so take it as **B**, the only other defined character; and ESC is printed with 9 bits, so use the 8-bit `11100000`. The frame is therefore **A ESC B FLAG**.
+
+**(i) Character count.** 4 characters + 1 count byte = 5, so the count is `00000101`.
 
 ```
-00000101 01000111 11100000 11100011 01111110
- count      A        ESC       B       FLAG
+00000101  01000111  11100000  11100011  01111110
+ count       A        ESC        B        FLAG
 ```
 
-(ii) **Byte stuffing:** a FLAG at both ends, and an extra ESC in front of the data's ESC and the data's FLAG.
+**(ii) Flag bytes with byte stuffing.** Add a FLAG at both ends. Inside the data, put an extra ESC before the data's ESC and before the data's FLAG.
 
 ```
-01111110 01000111 11100000 11100000 11100011 11100000 01111110 01111110
-  FLAG      A     ESC(add)   ESC       B     ESC(add)   FLAG     FLAG
+01111110  01000111  11100000 11100000  11100011  11100000 01111110  01111110
+  FLAG       A      ESC(add)  ESC         B      ESC(add)  FLAG       FLAG
 ```
 
-(iii) **Bit stuffing:** after five 1s in a row, insert a 0. There are two insertions: where A's `111` runs into ESC's `11`, and inside the data's FLAG.
+**(iii) Bit stuffing.** Raw data: `01000111 11100000 11100011 01111110`. Scan for five 1s in a row and insert a 0:
+
+- A ends in `111` and ESC starts with `111`: after the fifth 1, insert `0`.
+- The data's FLAG `01111110` has six 1s: after the fifth, insert `0`.
 
 ```
-sent: 01111110 0100011111010000011100011011111010 01111110
+raw:      01000111 11100000 11100011 01111110
+stuffed:  01000111 11 0 100000 11100011 0 11111 0 10
+sent:     01111110 0100011111010000011100011011111010 01111110
 ```
 
-That is 34 data bits (32 + 2 stuffed zeros) between the two flags.
+**Stuffed data is 34 bits (2 zeros added), framed by 01111110 at both ends.**
 
-### Q2(b') (4.5, OR): window for 50% utilisation
 
-> Full-duplex, error-free link. Data frame 2000 bits, ACK 10 bits, 1 Mbps, one-way propagation 100 ms. Find the minimum sender window for 50% utilisation.
+> **Endsem 2025 · Q2(b') · 4.5 marks**
+> A sliding-window protocol runs over a full-duplex, error-free link. Processing times are negligible; the sender always has frames ready. Each data frame is 2000 bits, each ACK is 10 bits. The link rate is 1 Mbps both ways. One-way propagation delay is 100 ms. Find the minimum sender window size (in frames) to achieve 50% link utilization.
+
+**Answer.**
 
 ```latex
 \begin{aligned}
-T_t &= 2 \text{ ms},\quad T_{ack} = 0.01 \text{ ms},\quad \text{Cycle} = 2 + 200 + 0.01 = 202.01 \text{ ms} \\
-\frac{W \times 2}{202.01} &= 0.5 \;\Rightarrow\; W = 50.5 \;\Rightarrow\; \textbf{W = 51 frames (round up)}
+T_t &= \frac{2000}{10^6} = 2 \text{ ms}, \qquad T_{ack} = \frac{10}{10^6} = 0.01 \text{ ms}, \qquad T_p = 100 \text{ ms} \\
+\text{Cycle} &= T_t + 2T_p + T_{ack} = 2 + 200 + 0.01 = 202.01 \text{ ms} \\
+\eta &= \frac{W \cdot T_t}{\text{Cycle}} = 0.5 \\
+W &= \frac{0.5 \times 202.01}{2} = 50.5
 \end{aligned}
 ```
 
-### Q3(a) (4.5): RTS/CTS
+W must be a whole number of frames, and 50 would give slightly under 50%, so round **up**.
 
-> Describe how RTS/CTS in IEEE 802.11 avoids collisions caused by hidden terminals. Why can't it fully eliminate the exposed terminal problem?
+**Minimum sender window = 51 frames.**
 
-**Hidden terminal:** A and C can both reach B but can't hear each other, so they collide at B.
+
+---
+
+### Question 3
+
+> **Endsem 2025 · Q3(a) · 4.5 marks**
+> Describe in detail how the RTS/CTS (Request to Send / Clear to Send) mechanism in IEEE 802.11 MAC helps avoid collisions caused by hidden terminals. Why can't RTS/CTS fully eliminate the exposed terminal problem?
+
+**Answer.**
+
+**Hidden terminal recap:** A and C are both in range of B but not of each other. Carrier sensing at A can't hear C, so both may transmit to B and collide at B.
+
+**RTS/CTS handshake (the receiver "announces" the reservation):**
 
 ```
-A ---RTS(duration)--> B
-A <--CTS(duration)--- B ---CTS---> C  (C hears CTS, sets NAV, stays quiet)
-A ------DATA--------> B
-A <-----ACK---------- B
+A (sender)          B (receiver)          C (hidden from A)
+   | --- RTS (duration) ---> |                    |
+   |                         | --- CTS (duration) --> (C hears CTS!)
+   | <-- CTS (duration) ---- |                    C sets NAV, stays quiet
+   | ------- DATA ---------> |                    |
+   | <------ ACK ----------- |                    |
 ```
 
-- The **RTS** and **CTS** carry the duration of the whole exchange.
-- The **CTS comes from the receiver**, so every station near B hears it, including the hidden C.
-- Those stations set their **NAV** (virtual carrier sense) and stay silent for that time.
-- Collisions can now only hit the tiny RTS frames, never the long data frame.
+1. A sends a short **RTS** to B containing the **duration** of the whole exchange.
+2. B replies with a **CTS**, also carrying the duration. The CTS is sent **by the receiver**, so it reaches **every station in B's range, including hidden C**.
+3. Every station that hears the RTS or CTS sets its **NAV** for that duration and stays silent (virtual carrier sensing).
+4. A sends DATA; B replies with ACK; the channel is then free.
 
-**Why exposed terminals remain:**
+Collisions can now only happen on the tiny RTS frames (cheap to lose), never on the long data frame. The key insight: the **receiver's** neighbourhood is what matters for collisions, and CTS informs exactly that neighbourhood.
 
-- The exposed station hears the RTS but not the CTS. It can't be sure that its own exchange will be safe, because the CTS and ACK frames travel back in the reverse direction and could collide. So it **stays silent anyway**, and the opportunity is wasted.
-- RTS/CTS also adds overhead.
+**Why it doesn't fully solve the exposed terminal problem:**
 
-### Q3(b) (4.5): TDM stations
+- An exposed station C hears B's **RTS** but not A's **CTS** (A is out of its range). Strictly, C could then transmit, since it isn't near the receiver A. But C has no way to know that its transmission won't disturb things, and to be safe the basic rule makes it set its NAV and **stay silent anyway**. So the wasted opportunity remains.
+- Even if C did transmit, it would be deaf to the **ACK** coming back from its own receiver D whenever B is sending, and B's ongoing data could collide with D's ACKs or CTS. Both sides' **control frames (CTS, ACK) flow in the reverse direction**, so concurrent transmissions in the "exposed" area still interfere.
+- RTS/CTS also adds overhead and can't stop collisions among RTS frames themselves.
 
-> TDM bus LAN: one slot per station per cycle. Slot = time for 100 bits + end-to-end propagation. 1 km, 2×10⁸ m/s, 10 Mbps. Find the maximum number of stations so that each gets 2/3 Mbps.
+**RTS/CTS fixes hidden terminals because the receiver's CTS silences everyone near the receiver; it can't fix exposed terminals because the exposed station can't be sure its own exchange (including returning ACKs/CTS) won't collide, so it still stays quiet.**
+
+
+> **Endsem 2025 · Q3(b) · 4.5 marks**
+> In a TDM medium access control bus LAN, each station gets one time slot per cycle. The length of each slot is the time to transmit 100 bits plus the end-to-end propagation delay. Propagation speed is $2 \times 10^8$ m/s, the LAN is 1 km long, bandwidth 10 Mbps. Find the maximum number of stations so that the throughput of each station can be 2/3 Mbps.
+
+**Answer.**
 
 ```latex
-\text{Slot} = \frac{100}{10^7} + \frac{1000}{2\times10^8} = 10 + 5 = 15\ \mu s,\qquad
-\frac{100}{15N\ \mu s} \ge \tfrac{2}{3}\text{ Mbps} \Rightarrow 15N \le 150 \Rightarrow \textbf{N = 10}
+\begin{aligned}
+T_t &= \frac{100}{10 \times 10^6} = 10\ \mu s \\
+T_p &= \frac{1000}{2 \times 10^8} = 5\ \mu s \\
+\text{Slot} &= T_t + T_p = 15\ \mu s \\
+\text{Cycle with } N \text{ stations} &= 15N\ \mu s \\
+\text{Throughput per station} &= \frac{100 \text{ bits}}{15N\ \mu s} \ge \frac{2}{3} \times 10^6 \\
+N &\le \frac{100}{15 \times 10^{-6} \times \frac{2}{3} \times 10^6} = \frac{100}{10} = 10
+\end{aligned}
 ```
 
-### Q3(b') (4.5, OR): pure ALOHA
+Each station sends 100 bits once per cycle, so more stations means a longer cycle and less throughput each.
 
-> Pure ALOHA, 1000-bit frames, 2 Mbps, 600 attempts per second (Poisson). Find the throughput in frames/s and bits/s.
+**Maximum number of stations = 10.**
+
+
+> **Endsem 2025 · Q3(b') · 4.5 marks**
+> A network uses pure ALOHA. Each frame is 1000 bits, the channel rate is 2 Mbps. The total transmission attempts (new + retransmissions) across all stations follow a Poisson process with rate 600 frames per second. Find the throughput in frames per second and in bits per second.
+
+**Answer.**
 
 ```latex
-T = 0.5 \text{ ms},\; G = 600 \times 0.5\text{ ms} = 0.3,\; S = Ge^{-2G} = 0.3e^{-0.6} = 0.1646,\;
-\frac{S}{T} = \textbf{329 frames/s} = \textbf{329.3 kbps}
+\begin{aligned}
+T &= \frac{1000}{2 \times 10^6} = 0.5 \text{ ms} \\
+G &= 600 \times 0.5 \times 10^{-3} = 0.3 \text{ frames per frame time} \\
+S &= G e^{-2G} = 0.3 \, e^{-0.6} = 0.3 \times 0.5488 = 0.1646 \\
+\text{Throughput} &= \frac{S}{T} = \frac{0.1646}{0.5 \times 10^{-3}} = 329.3 \text{ frames/s} \\
+&= 329.3 \times 1000 = 329{,}287 \text{ bits/s} \approx 329.3 \text{ kbps}
+\end{aligned}
 ```
 
-### Q4(a) (4.5): same subnet?
+Quick sanity check: successful frames = attempts × chance of no collision = $600 \times e^{-0.6} = 329.3$. Same number.
 
-> M = 100.10.5.2, N = 100.10.5.5, P = 100.10.5.6, mask 255.255.255.252. Which is true? (A) all three in the same subnet (B) M and N together, P apart (C) M and P together, N apart (D) all in different subnets.
+**Throughput ≈ 329 frames per second ≈ 329.3 kbps.**
 
-A /30 mask means blocks of 4 addresses.
+The 2024 version: 1000-bit frames at 1 Mbps (T = 1 ms) with 1000 attempts/s gives G = 1, so $S = e^{-2} = 0.135$, i.e. **135 frames/s**.
 
-| Machine | Last octet AND 11111100 | Subnet |
-| --- | --- | --- |
-| M (.2) | 0 | **.0/30** |
-| N (.5) | 4 | **.4/30** |
-| P (.6) | 4 | **.4/30** |
 
-**N and P share a subnet; M is alone.** None of the printed options says exactly this (the original GATE option was "only N and P are in the same subnet"), so write that statement as your answer.
+---
 
-### Q4(b) (4.5): NAT
+### Question 4
 
-> With several devices behind NAT, explain how IP addresses and ports are translated. Show a packet going from the inside network to the outside.
+> **Endsem 2025 · Q4(a) · 4.5 marks**
+> Machines M, N and P have IP addresses 100.10.5.2, 100.10.5.5 and 100.10.5.6. The subnet mask is 255.255.255.252 for all three. Which is true? (A) M, N and P are in the same subnet. (B) M and N are in the same subnet; P is in a different one. (C) M and P are in the same subnet; N is in a different one. (D) M, N and P are all in different subnets. Justify.
 
-The inside network is 192.168.1.0/24, and the NAT's public IP is 200.24.5.8.
+**Answer.**
 
-1. Host .10 sends **192.168.1.10:3345 → 25.8.2.10:80**.
-2. NAT replaces the source with **200.24.5.8:5001** (a unique port) and records the mapping.
-3. The reply comes back to **:5001**. NAT looks it up and sends it to 192.168.1.10:3345.
+Mask 255.255.255.252 = **/30**: the last octet's mask is `11111100`, so each subnet has $2^2 = 4$ addresses (2 usable). AND only the last octet, since the first three are equal for all:
 
-| Private IP:port | Public IP:port | Destination |
-| --- | --- | --- |
-| 192.168.1.10:3345 | 200.24.5.8:5001 | 25.8.2.10:80 |
-| 192.168.1.11:3345 | 200.24.5.8:5002 | 25.8.2.10:80 |
+| Machine | Last octet | Binary | AND 11111100 | Subnet |
+| --- | --- | --- | --- | --- |
+| M | 2 | 000000**10** | 00000000 = 0 | 100.10.5.0/30 (block .0–.3) |
+| N | 5 | 000001**01** | 00000100 = 4 | 100.10.5.4/30 (block .4–.7) |
+| P | 6 | 000001**10** | 00000100 = 4 | 100.10.5.4/30 (block .4–.7) |
 
-Both hosts used the same inside port; NAT tells them apart with different public ports (this is PAT).
+So **N and P share the subnet 100.10.5.4/30, and M is alone in 100.10.5.0/30.**
 
-**Pros:** saves IPv4 addresses, hides the inside network.
-**Cons:** outsiders can't start connections in; it breaks the end-to-end principle.
+None of the four printed options says exactly this, and that's worth writing in the answer. The question is from GATE 2006, whose options were "only N and P belong to the same subnet", so the paper's options look misprinted. As printed, all four options are false; write the correct statement: "**N and P are in the same subnet, M is in a different subnet**".
 
-### Q4(b') (4.5, OR): special addresses
+**N and P are on 100.10.5.4/30; M is on 100.10.5.0/30.**
 
-> (i) Purpose of 127.0.0.1; can it reach another host? (ii) A packet is sent to 0.0.0.0: what happens? (iii) 255.255.255.255 vs a directed broadcast like 192.168.1.255 in a /24. (iv) Purpose of 224.0.0.0/4. (v) Is 172.32.5.1 special?
 
-**(i)** **Loopback**: the packet goes straight back up this host's own stack. Used for testing and for local services. It **can't** reach another host.
+> **Endsem 2025 · Q4(b) · 4.5 marks**
+> Where multiple devices are behind a NAT, explain how IP addresses and port numbers are translated. Show the scenario of a packet going out of a NAT device from the internal network to an external network.
 
-**(ii)** 0.0.0.0 means "this host / unspecified" and is valid only as a **source** (e.g. DHCP before an address is assigned). As a destination it is invalid and **dropped**.
+**Answer.**
+
+**Setup:** internal network 192.168.1.0/24; NAT router's public IP 200.24.5.8. Two laptops open web pages on server 25.8.2.10, port 80.
+
+**Outgoing packet (inside → outside):**
+
+1. Host A sends: source **192.168.1.10 : 3345**, destination 25.8.2.10 : 80.
+2. The NAT router replaces the **source IP** with its public IP and the **source port** with a unique port it picks (because many inside hosts may use the same port), and records the mapping.
+3. The packet leaves as: source **200.24.5.8 : 5001**, destination 25.8.2.10 : 80. The IP and TCP checksums are recomputed.
+
+```
+ Inside                           NAT router                         Outside
+ 192.168.1.10:3345 --> 25.8.2.10:80  ==>  200.24.5.8:5001 --> 25.8.2.10:80
+ 192.168.1.11:3345 --> 25.8.2.10:80  ==>  200.24.5.8:5002 --> 25.8.2.10:80
+```
+
+**Translation table (built as packets go out):**
+
+| Private IP | Private port | Public IP | Public port | Destination |
+| --- | --- | --- | --- | --- |
+| 192.168.1.10 | 3345 | 200.24.5.8 | 5001 | 25.8.2.10:80 |
+| 192.168.1.11 | 3345 | 200.24.5.8 | 5002 | 25.8.2.10:80 |
+
+Both laptops used port 3345, but NAT gave them different public ports, so the replies can't get mixed up.
+
+**Reply (outside → inside):** the server answers to 200.24.5.8 : 5002. NAT looks up port 5002 in the table, rewrites the destination to **192.168.1.11 : 3345**, and forwards it inside.
+
+**Benefits:** saves public IPv4 addresses, hides internal structure (some security). **Drawbacks:** outsiders can't start connections to inside hosts without port forwarding, it breaks the end-to-end principle, and it adds processing.
+
+**NAT swaps the private source IP:port for the public IP and a unique port, stores the mapping, and reverses it for replies.**
+
+
+> **Endsem 2025 · Q4(b') · 4.5 marks**
+> Answer based on IPv4: (i) What is the purpose of 127.0.0.1? Can it be used to communicate with another host? (ii) A host sends a packet with destination 0.0.0.0. What happens? (iii) Differentiate 255.255.255.255 from a subnet-directed broadcast such as 192.168.1.255 in a /24. (iv) Explain the purpose of the 224.0.0.0/4 range. (v) Is 172.32.5.1 a special address or not?
+
+**Answer.**
+
+**(i)** 127.0.0.1 is the **loopback** address: a packet sent to it is handed straight back up the host's own TCP/IP stack without ever reaching the network card. It's used to test networking software and to reach services running on the same machine (e.g. a local web server). It **cannot** be used to communicate with another host: routers and the NIC never send loopback traffic out.
+
+**(ii)** 0.0.0.0 means "this host / unspecified address". It is valid only as a **source** (e.g. a DHCP client that has no IP yet). As a **destination** it is invalid: it isn't routable, so routers drop it and the packet never leaves the network (some operating systems treat it as "this machine" and loop it back locally). It's never delivered to another host.
 
 **(iii)**
 
-| 255.255.255.255 | 192.168.1.255 (/24) |
+| 255.255.255.255 (limited broadcast) | 192.168.1.255 /24 (directed broadcast) |
 | --- | --- |
-| Limited broadcast: the local network only | Directed broadcast: a specific network |
-| Never forwarded by routers | Can be routed to that network |
-| Used by DHCP discovery | Reaches every host of a remote subnet |
+| All hosts on the **local** network the sender is on | All hosts on a **specific** network, 192.168.1.0/24 |
+| Sender needn't know its own network address | Needs the network address and mask |
+| **Never forwarded** by routers | **Can be routed** to that network (though usually blocked today for security, e.g. smurf attacks) |
+| Used by DHCP discovery | Used to reach every host of a remote subnet |
 
-**(iv)** **Multicast** (class D, 224.0.0.0 – 239.255.255.255): one sender reaches a group of receivers. Examples: IPTV, and OSPF on 224.0.0.5.
+**(iv)** 224.0.0.0/4 (224.0.0.0 to 239.255.255.255, old class D) is for **multicast**: one sender delivers to a **group** of interested receivers with a single stream (video streaming, routing protocols like OSPF on 224.0.0.5, IPTV). A multicast address names a group, never a single host.
 
-**(v)** **Not special.** The private range is only 172.16 – 172.31, so 172.32.5.1 is an ordinary public address.
+**(v)** The private block is 172.**16**.0.0 – 172.**31**.255.255 (172.16.0.0/12). **172.32.5.1 lies just outside it**, so it is **not private and not special**. It's an ordinary public (classful class B) unicast address.
 
-### Q5(a) (4.5): distance vector, unused links
+**127.0.0.1 is loopback (local only); 0.0.0.0 as a destination is invalid and dropped; limited broadcast stays local while directed broadcast targets a remote network; 224/4 is multicast; 172.32.5.1 is a normal public address.**
 
-> Links: R1–R2 6, R1–R3 3, R2–R3 2, R2–R4 7, R3–R5 9, R4–R5 1, R4–R6 8, R5–R6 3. With distance vector routing, after the tables stabilise, how many links are never used?
 
-After convergence, data flows only along shortest paths.
+---
 
-- **R1–R2 (6):** R1 → R3 → R2 costs 3 + 2 = 5, which is less than 6. Never used.
-- **R4–R6 (8):** R4 → R5 → R6 costs 1 + 3 = 4, which is less than 8. Never used.
-- Every other link is on some shortest path. For example, R3–R5 is used by R1 → R5 (3 + 9 = 12, which beats 13 the other way).
+### Question 5
 
-**Answer: 2 links (R1–R2 and R4–R6).**
+> **Endsem 2025 · Q5(a) · 4.5 marks**
+> Six routers R1 to R6 are connected by weighted links: R1–R2 6, R1–R3 3, R2–R3 2, R2–R4 7, R3–R5 9, R4–R5 1, R4–R6 8, R5–R6 3. All routers use distance vector routing; each starts with an entry for each neighbour at the link weight. After all tables stabilise, how many links will never be used for carrying any data?
 
-### Q5(b) (4.5): OSPF vs BGP
+**Answer.**
 
-> Explain why OSPF can't be used for inter-domain routing while BGP is designed for it. Discuss their routing policies and how each handles routing information across organisations.
+When DV converges, every router has the **shortest-path** distances, and data only travels along shortest paths. So find all shortest paths, and the links on none of them are never used.
 
-**Why not OSPF between domains:**
+Shortest distances (computed from each router):
 
-- **Scale:** it floods and stores the whole topology. Impossible for the entire internet.
-- **Privacy:** organisations won't reveal their internal maps.
-- **No policy:** it only picks the lowest cost and can't express business rules.
-- **No common metric:** every organisation sets its own costs.
+| From \ To | R1 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | 0 | 5 (R3) | 3 | 12 (R3) | 12 (R3) | 15 (R3) |
+| R2 | 5 (R3) | 0 | 2 | 7 | 8 (R4) | 11 (R4) |
+| R3 | 3 | 2 | 0 | 9 (R2) | 9 | 12 (R5) |
+| R4 | 12 (R2) | 7 | 9 (R2) | 0 | 1 | 4 (R5) |
+| R5 | 12 (R3) | 8 (R4) | 9 | 1 | 0 | 3 |
+| R6 | 15 (R5) | 11 (R5) | 12 (R5) | 4 (R5) | 3 | 0 |
+
+(The router in brackets is the next hop.)
+
+Checking the two suspicious links:
+
+- **R1–R2 (6):** R1 reaches R2 via R3 at 3 + 2 = **5 < 6**, and R2 reaches R1 the same way. No shortest path ever uses it.
+- **R4–R6 (8):** R4 reaches R6 via R5 at 1 + 3 = **4 < 8**. No shortest path uses it either.
+
+Every other link (R1–R3, R2–R3, R2–R4, R3–R5, R4–R5, R5–R6) lies on at least one shortest path. (For example R3–R5 is used by R1 → R5: 3 + 9 = 12, which beats 3 + 2 + 7 + 1 = 13.)
+
+**2 links are never used: R1–R2 and R4–R6.**
+
+
+> **Endsem 2025 · Q5(b) · 4.5 marks**
+> Explain in detail why OSPF cannot be used for inter-domain routing, while BGP is specifically designed for it. Discuss the fundamental differences in their routing policies, and how each protocol handles routing information across networks belonging to different organisations.
+
+**Answer.**
+
+**Why OSPF fails between domains:**
+
+1. **Scale:** OSPF is link state: every router floods its links and stores the **entire topology**, then runs Dijkstra. Doing that for the whole Internet (tens of thousands of ASes, about a million prefixes) would need enormous memory, constant flooding and endless recomputation.
+2. **Privacy:** OSPF requires every router to see every other router's internal links. Different organisations will **not reveal** their internal topology to competitors.
+3. **No policy:** OSPF chooses purely by **lowest cost**. Between organisations, routes must follow **business agreements** (who pays whom, who you trust), not just shortest distance. OSPF has no way to express "don't carry my competitor's traffic" or "prefer my cheaper provider".
+4. **Common metric impossible:** each organisation sets its own costs; there's no globally meaningful metric to compare across ASes.
 
 **Why BGP fits:**
 
-- **Path vector:** it advertises only AS paths and hides everything inside each AS.
-- **Policy-based:** each AS decides what to accept, what to prefer (local preference, AS-path length) and what to advertise.
-- **No loops:** a router rejects any path that already contains its own AS.
-- **Runs over TCP** (port 179) and scales.
+1. **Path vector:** BGP advertises reachability as an **AS path**, hiding everything inside each AS. Organisations reveal only which prefixes they can reach, not how.
+2. **Policy-based routing:** each AS applies its own **import/export policies**: which routes to accept, which to prefer (local preference, shortest AS path, …) and which to advertise to whom (e.g. don't offer transit to non-customers).
+3. **Loop prevention:** a router rejects any advertisement whose AS path already contains its own AS number.
+4. **Scales:** only reachability to aggregated prefixes is exchanged, incrementally over reliable TCP sessions.
 
 | | OSPF | BGP |
 | --- | --- | --- |
-| Scope | Inside one AS | Between ASes |
-| Type | Link state (Dijkstra) | Path vector |
-| Knows | The full topology | Only AS paths |
-| Chooses by | Lowest cost | **Policy** first |
-| Runs on | IP (protocol 89) | TCP 179 |
+| Scope | Intra-domain (inside one AS) | Inter-domain (between ASes) |
+| Type | Link state | Path vector |
+| Knows | Full topology of its area/AS | Only AS paths to prefixes |
+| Route choice | Lowest cost (Dijkstra) | **Policy** first, then attributes like AS-path length |
+| Information shared | All links, flooded to all routers | Selected routes, to chosen neighbours only |
+| Privacy | None needed: one organisation | Internal details hidden |
+| Transport | Directly over IP (protocol 89) | TCP port 179 |
 
-### Q5(b') (4.5, OR): static vs dynamic routing, router B's table
+**OSPF needs the whole map and picks the cheapest path, which is impossible to scale and unacceptable between rival organisations; BGP exchanges only AS-level paths and lets each organisation apply its own business policies.**
 
-> Differentiate static and dynamic routing. For the edges A–B 4, B–C 3, C–D 4, D–F 7, E–F 7, A–E 6, B–F 5, C–E 3, obtain router B's routing table using link state routing.
 
-**Static vs dynamic:**
+> **Endsem 2025 · Q5(b') · 4.5 marks**
+> Differentiate between static and dynamic routing. For the network given (edges A–B 4, B–C 3, C–D 4, D–F 7, E–F 7, A–E 6, B–F 5, C–E 3), obtain the routing table of router B using link state routing.
 
-- **Static:** routes entered manually; no protocol overhead; doesn't adapt to failures. Suits small networks.
-- **Dynamic:** routes learned automatically (RIP, OSPF); adapts to changes; costs overhead.
+**Answer.**
 
-**Dijkstra from B:**
+**Static vs dynamic:** static routes are entered manually by an administrator, use no protocol traffic and don't adapt to failures (good for small, stable networks); dynamic routes are learnt and updated automatically by protocols such as RIP or OSPF, adapting to topology changes at the cost of overhead (needed for large networks).
+
+**Link state:** B knows the whole graph (from flooded LSPs) and runs Dijkstra from B. (The two diagonals in the figure are B–F = 5 and C–E = 3.)
 
 | Step | Finalised | A | C | D | E | F |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | B | 4 | **3** | ∞ | ∞ | 5 |
-| 1 | C (3) | **4** | | 7 | 6 | 5 |
-| 2 | A (4) | | | 7 | 6 | **5** |
-| 3 | F (5) | | | 7 | **6** | |
-| 4 | E (6) | | | **7** | | |
-| 5 | D (7) | | | | | |
+| Start | B (0) | 4 (B) | 3 (B) | ∞ | ∞ | 5 (B) |
+| 1 | C (3) | 4 (B) | **3** | 3+4 = 7 (C) | 3+3 = 6 (C) | 5 (B) |
+| 2 | A (4) | **4** | | 7 (C) | 6 (C), via A 10: no | 5 (B) |
+| 3 | F (5) | | | 7 (C), via F 12: no | 6 (C), via F 12: no | **5** |
+| 4 | E (6) | | | 7 (C) | **6** | |
+| 5 | D (7) | | | **7** | | |
 
-**B's table:**
+**Routing table of router B:**
 
-| Destination | A | C | D | E | F |
-| --- | --- | --- | --- | --- | --- |
-| Cost | 4 | 3 | 7 | 6 | 5 |
-| Next hop | A | C | C | C | F |
+| Destination | Cost | Next hop | Path |
+| --- | --- | --- | --- |
+| A | 4 | A | B → A |
+| C | 3 | C | B → C |
+| D | 7 | C | B → C → D |
+| E | 6 | C | B → C → E |
+| F | 5 | F | B → F |
+
+**B reaches A and F directly, and C, D, E all through C (costs 3, 7, 6).**
+
+**OSPF (Open Shortest Path First)** is the real link state protocol: it uses Dijkstra, floods LSAs only when something changes, supports **areas** (a two-level hierarchy with a backbone area 0) to keep maps small, uses costs based on bandwidth, and converges fast. Used *inside* one organisation.
 
 ---
 
@@ -389,32 +549,82 @@ After convergence, data flows only along shortest paths.
 - Propagation: 20 + 16 + 4 = 40 ms.
 - Total = 3 × 6 + 40 + 2 × 3 = **64 ms**.
 
-**★ Virtual circuits** (2022 and 2024):
+**★ Connection-oriented packet switching vs circuit switching** (2022 and 2024).
 
-- A setup phase fixes one path. Every packet carries a VC number and follows that path, in order.
-- **Different from circuit switching:** no bandwidth is reserved, the links are still shared, packets still queue, and each packet still carries a (small) header.
+> Describe how a packet-switched network can provide a connection-oriented service. How does this differ from circuit switching?
 
-**★ Unguided bands** (2021, 2022, 2024):
+- **Two kinds of packet switching:**
+    - **Datagram:** each packet is routed on its own. This is connectionless, like IP.
+    - **Virtual circuit (VC):** connection-oriented, e.g. ATM, MPLS. It has three phases:
+        1. **Setup:** a path is chosen, and every switch on it stores an entry (incoming VC number → outgoing link and VC number).
+        2. **Data transfer:** every packet carries only the short **VC number**. All packets follow the same path and **arrive in order**.
+        3. **Teardown:** the table entries are removed.
+- **How a VC differs from circuit switching:**
+    - **No bandwidth is reserved.** Links stay shared with other VCs, so packets still **queue**, and delay still varies.
+    - Data moves as **packets with headers**, stored and forwarded at each switch. A circuit carries a continuous stream.
+    - **Idle time isn't wasted:** other traffic uses the link. A circuit wastes its reserved capacity whenever it is silent.
+    - A VC can be set up to promise some quality of service, but a circuit **guarantees** fixed bandwidth and constant delay.
 
-| Band | Frequency | How it travels |
-| --- | --- | --- |
-| Ground wave | Below 2 MHz | Follows the earth's curve |
-| **Sky wave** | 2–30 MHz | Bounces off the ionosphere, so it goes far (shortwave radio) |
-| **Line of sight** | Above 30 MHz | Straight line; antennas must see each other (microwave, satellite) |
+| | Circuit | Message | Packet |
+| --- | --- | --- | --- |
+| Path set up first | Yes | No | No (datagram) / logical (VC) |
+| Resources | Reserved | Shared | Shared |
+| Unit | Continuous stream | Whole message | Small packets |
+| Delay | Setup delay, then constant | High | Variable (queueing) |
+| Bandwidth use | Wasteful when silent | Better | Best |
+| Order | Preserved | Preserved | May be reordered (datagram) |
+| Example | Telephone | Telegram, email (old) | Internet |
 
-The higher the frequency, the more data it carries but the shorter the range.
+**★ Guided vs unguided media; bands; sky vs line of sight** (2021, 2022, 2024).
 
-**OSI vs TCP/IP** (2023):
+| Guided (wired) | Unguided (wireless) |
+| --- | --- |
+| The signal travels along a physical path: twisted pair, coaxial cable, optical fibre | The signal travels through air or space as electromagnetic waves |
+| Point to point, secure, little interference | Broadcast; anyone in range can receive; more interference and noise |
+| Distance and capacity are set by the cable | Distance and capacity are set by the frequency band and the antennas |
 
-| | OSI | TCP/IP |
-| --- | --- | --- |
-| Layers | 7 | 4 (or 5) |
-| Session, presentation | Separate layers | Merged into application |
-| Development | Model first, then protocols | Protocols first |
-| Network layer service | Connection-oriented or connectionless | Connectionless only (IP) |
+**Bands and propagation:**
 
-Data units: data, segment, packet, frame, bits.
-Protocols: HTTP, FTP, SMTP, DNS; TCP, UDP; IP, ICMP, ARP; Ethernet, PPP.
+| Band | Frequency | Propagation | Used for |
+| --- | --- | --- | --- |
+| VLF, LF | Below 2 MHz | **Ground wave**: follows the earth's curve | Navigation, AM long wave |
+| HF | 2–30 MHz | **Sky wave**: bounces off the ionosphere and comes back to earth far away | Shortwave radio, amateur radio, long-distance broadcast |
+| VHF, UHF, SHF and above | Above 30 MHz | **Line of sight**: straight line; antennas must see each other (tall towers) | FM, TV, mobile phones, microwave links, satellite |
+
+**Why there are different bands:**
+- Each band behaves differently: how far it goes, whether it passes through walls, how much data it carries.
+- Bands are allocated to particular services so they don't interfere with each other.
+- **Higher frequency** means more bandwidth (higher data rate) but shorter range, more loss through obstacles and rain, and a need for line of sight.
+
+**Sky wave vs line of sight:**
+
+| Sky wave | Line of sight |
+| --- | --- |
+| HF, 2–30 MHz | Above 30 MHz |
+| Reflects off the ionosphere and reaches beyond the horizon, thousands of km, with no towers | Travels straight; range is limited by the horizon and obstacles, so needs tall towers, relays or satellites |
+| Depends on ionosphere conditions (day/night), so it is less reliable | Stable and high capacity; antennas must be aligned (directional) |
+| Low data rate | High data rate |
+
+**OSI vs TCP/IP** (2023: compare them by data format and the protocols used at each layer).
+
+| OSI layer | Data unit | TCP/IP layer | Protocols |
+| --- | --- | --- | --- |
+| Application | Data (message) | Application | HTTP, FTP, SMTP, DNS, Telnet |
+| Presentation | Data | (merged into Application) | SSL/TLS, JPEG, ASCII |
+| Session | Data | (merged into Application) | RPC, NetBIOS |
+| Transport | Segment (TCP) / datagram (UDP) | Transport | TCP, UDP |
+| Network | Packet | Internet | IP, ICMP, ARP, OSPF, RIP |
+| Data link | Frame | Network access | Ethernet, PPP, HDLC, Wi-Fi |
+| Physical | Bits | Network access | RS-232, cables, radio |
+
+| OSI | TCP/IP |
+| --- | --- |
+| 7 layers | 4 (or 5) layers |
+| A reference model, designed before the protocols | Built around protocols that already worked |
+| Clear split of service, interface and protocol | Less strict |
+| Network layer: connection-oriented and connectionless | Internet layer: connectionless only (IP) |
+| Transport: connection-oriented only (in the model) | Transport: TCP (connection-oriented) and UDP (connectionless) |
+| Theoretical, used for teaching | Practical, runs the Internet |
 
 **Transport protocol per application** (2022): multimedia UDP, file transfer TCP, DNS UDP, email TCP → **option (C)**.
 
@@ -494,14 +704,44 @@ The receiver's remainder is 0 when there's no error. Flip any bit and the remain
 
 - Rule: Tt = 2Tp. Tt = 10,000 bits ÷ 100 Mbps = 100 µs, so Tp = 50 µs.
 - Speed = 1 km ÷ 50 µs = **20,000 km/s**.
-- **Definition:** sense the carrier before sending; keep listening while sending; on a collision, send a jam signal, then wait a random backoff (binary exponential).
+- **Definition:** CSMA with Collision Detection. Listen before sending, and **keep listening while sending**. If you hear a collision, stop at once and send a short **jam signal** so everyone knows. Then wait using **binary exponential backoff**: after the k-th collision, wait a random number of slots between 0 and 2ᵏ − 1.
+- **Why there is a minimum frame size:** a sender must still be transmitting when news of a collision comes back from the far end, or it would never know. The worst case is 2Tp (there and back), so Tt ≥ 2Tp and L_min = 2 × Tp × B.
 
-**★ IFS and CSMA/CA** (2021, 2023, 2024):
+**★ CSMA/CA, IFS, virtual carrier sensing, PCF and DCF** (2021, 2023, 2024; 2022 for PCF and DCF).
 
-- **IFS gives priority:** SIFS (ACK, CTS) < PIFS (PCF polling) < DIFS (normal data).
-- **CSMA/CA sequence:** sense idle → wait DIFS → random backoff → send → wait for the ACK.
-- **Why not CSMA/CD in wireless:** a station can't hear a collision while it is transmitting, and hidden stations exist.
-- **PCF and DCF together** (2022): each period is split into a contention-free part (polling) and a contention part. PCF wins because PIFS < DIFS.
+> 2023: Explain the working of CSMA/CA in detail. What problem in CSMA/CD is it trying to solve? 2024: How does virtual carrier sensing work, and what role does inter-frame spacing play? 2021: Solutions to hidden and exposed stations, and the role of IFS.
+
+**The CSMA/CD problem CSMA/CA solves:**
+- A radio can't hear while it transmits, because its own signal drowns everything out. So it **can't detect collisions**.
+- Some collisions happen **at the receiver**, where the sender can't hear them anyway (the hidden station problem).
+- So wireless **avoids** collisions instead of detecting them.
+
+**How CSMA/CA works:**
+1. Sense the channel. If it is idle for a **DIFS**, get ready.
+2. Pick a random **backoff** and count down only while the channel is idle (freeze while it is busy).
+3. At zero, send the frame. Optionally use RTS/CTS first for large frames.
+4. The receiver waits a **SIFS** and sends an **ACK**. No ACK means assume a collision: double the backoff range and retry.
+
+**Example:** stations A and C both want to send to B. Both find the channel busy and wait. When it goes idle, both wait DIFS, then pick random backoffs, say A 3 slots and C 7 slots. A reaches zero first and sends. C hears the channel busy and freezes its count at 4. When A is done, C continues from 4. So they don't collide.
+
+**Inter-frame spacing = priority by waiting time.** The shorter the wait, the higher the priority:
+- **SIFS** (shortest): ACK, CTS, the next fragment.
+- **PIFS**: the access point's polling (PCF).
+- **DIFS**: normal data (DCF).
+
+So an ACK can never be interrupted by a new data frame.
+
+**Virtual carrier sensing (NAV):**
+- Every frame (RTS, CTS, data) carries a **duration** field.
+- Other stations set their **NAV** (Network Allocation Vector) timer to it and treat the channel as busy until it runs out, even if they can't hear the carrier.
+- Think of a "Meeting in progress until 3:40" sign on a door.
+
+**PCF and DCF in one cell** (2022):
+- The access point divides time into a **contention-free period** (PCF: it polls stations one by one) and a **contention period** (DCF: normal CSMA/CA).
+- It starts the contention-free period with a **beacon** after waiting only PIFS. Since PIFS < DIFS, DCF stations can't grab the channel first.
+- When polling ends, DCF contention resumes. So central and distributed control share the channel in turns.
+
+**Exposed station:** see the 2025 Q3(a) answer above.
 
 **Slotted ALOHA, maximum stations** (2022):
 
