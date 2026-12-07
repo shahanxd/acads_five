@@ -24,7 +24,7 @@ Each subject folder has an **`Endsem RUN`** folder with:
 
 ## Deadlines
 
-- **CSC-504 (SE) sessional make-up, Wednesday 25 Nov, 10:00–11:30.** Faisal sir's notice (23 Nov, SE Classroom) attaches the Sessional 1 and 2 marks. **Mandatory** if you missed either sessional: submit solutions to all Sessional 1 and 2 questions, plus all built-in exercises from Software Testing Part 2 and Unit 5 (Maintenance). **Optional** if you scored under 4 in either. A **viva** on the Sessional 2 syllabus follows. Check your row in `CSC_504_Sessional 1 and 2 Marks.pdf` (handwritten scan, couldn't be read reliably by computer).
+- **CSC-504 (SE) sessional make-up, Wednesday 25 Nov, 10:00–11:30.** Faisal sir's notice (23 Nov, SE Classroom) attaches the Sessional 1 and 2 marks. **Mandatory** if you missed either sessional: submit solutions to all Sessional 1 and 2 questions, plus all built-in exercises from Software Testing Part 2 and Unit 5 (Maintenance). **Optional** if you scored under 4 in either. A **viva** on the Sessional 2 syllabus follows. Check your row in `CSC_504_Sessional 1 and 2 Marks.pdf` (handwritten scan, hard to read).
 - Classroom To-do is otherwise empty (checked 24 Nov).
 
 ## Missing on Classroom (all closed, "Not accepting work")
@@ -37,15 +37,13 @@ Each subject folder has an **`Endsem RUN`** folder with:
 - Software Engineering: `Software Engineering/Lab/SE Lab File - 24BCS064.pdf` (all 7 experiments).
 - Computer Networks: `Computer Networks/Lab/CN Lab File - 24BCS064.pdf` (all 8 experiments from the practical index, Python, hibiscus character-art cover on a white page). Programs are in `Computer Networks/Lab/programs/`; all were actually run, and the screenshots are their real output. Submitted to Prof. Hannan Mansoor. Rebuild with `python tools/cnlab/run_all.py` then `python tools/cnlab/build.py`.
 - OOP, Microprocessor: no index for this year's experiments in any folder; only old-batch material in each `Lab` folder.
-- [Binary to Decimal lab record (8085)](https://claude.ai/artifact/84XZAzrgmgkE4j8ZNa1fra): run it on the kit once to confirm.
+- Binary to Decimal lab record (8085): run it on the kit once to confirm.
 
 ## Folders
 
 Each subject has `Endsem RUN`, `Assignments`, `Notes` and `PYQs`; subjects with a lab also have `Lab`. `tools/` holds the scripts that build and check the docs (renderer, code checker, 8085 simulator, diagram scripts). `Older Mixed Papers` has older combined papers.
 
-The second-sessional RUN docs (and their `Second Sessional RUN Docs` folder) were removed on 24 Nov; they are still in git history and as Claude Docs online.
-
-GitHub: this whole folder is pushed to https://github.com/shahanxd/acads_five (branch `main`). Commit and push again after changes.
+The second-sessional RUN docs (and their `Second Sessional RUN Docs` folder) were removed on 24 Nov; they're still in git history.
 
 Flagged paper errors: CN 2025 Q4(a) options misprinted; CN 2025 Q2(b) has no encoding for D (taken as B) and a 9-bit ESC; Automata S2 2025 Q3(ii) asks for a PDA for wcw, which isn't context-free; Automata S2 2024 Q3 has a variable K with no rules.
 
