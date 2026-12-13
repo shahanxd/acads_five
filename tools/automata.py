@@ -128,7 +128,7 @@ def cfg_generate_upto(productions, start, terminals, n):
             if sym not in terminals:
                 for rhs in productions.get(sym, []):
                     rhs_syms = tuple(c for c in rhs) if isinstance(rhs, str) and all(len(c) <= 1 for c in rhs) else rhs
-                    new_form = form[:i] + rhs_syms + form[i + 1:]
+                    new_form = tuple(c for c in form[:i] + rhs_syms + form[i + 1:] if c != '')
                     # bound explosion: only keep forms not longer than n + (max var count), heuristic cutoff
                     term_len = sum(1 for c in new_form if c in terminals)
                     if term_len <= n and new_form not in seen and len(new_form) <= n + 6:
@@ -164,7 +164,7 @@ def cfg_generates(productions, start, terminals, test_strings, max_steps=200000)
             for i, sym in enumerate(form):
                 if sym not in terminals:
                     for rhs in productions.get(sym, []):
-                        new_form = form[:i] + tuple(rhs) + form[i + 1:]
+                        new_form = tuple(c for c in form[:i] + tuple(rhs) + form[i + 1:] if c != '')
                         term_count = sum(1 for c in new_form if c in terminals)
                         if term_count <= n and new_form not in seen and len(new_form) <= n + 8:
                             seen.add(new_form)

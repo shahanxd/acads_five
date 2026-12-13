@@ -2,9 +2,11 @@
 
 *You've never opened this subject before. This document assumes that. By the end of today you should be able to sit the endsem and score full marks.*
 
-**Why this document exists, and how it's different from the 5 unit docs:** the `Unit 1–5` RUN docs in this folder are excellent exam answers — but they assume you already know what a DFA is. This doc teaches the *ideas* from zero, in the order you should learn them, with general **recipes** (not just one worked example) so that a *new* exam question of the same type doesn't throw you. Once a section here clicks, the matching Unit doc is your "exam-phrasing" reference and your practice bank.
+**How this is different from the 5 unit docs:** the `Unit 1-5` RUN docs in this folder are full exam answers, but they assume you already know what a DFA is. This doc teaches the *ideas* from zero, in the order you should learn them, with general **recipes** so that a *new* question of the same type doesn't throw you. After every idea there are **practice questions** (mostly from past JMI papers), with answers right below them. Cover the answer, try it, then check.
 
-**Where this is coming from:** the written JMI syllabus (CSC-501) only lists 5 units ending at "Turing machines, computability, halting problem." But the actual course this endsem is based on is NPTEL's **"Theory of Computation"** (Prof. Raghunath Tewari, IIT Kanpur) — and that course spends its last two weeks on material the printed syllabus doesn't even name: decidability proofs, the reduction technique, Rice's theorem, and an introduction to NP-completeness. This doc covers **all of it**, folded into Unit 5.
+**What the exam is based on:** the printed JMI syllabus (CSC-501) has 5 units ending at "Turing machines, computability, halting problem". The course the endsem follows is NPTEL's **"Theory of Computation"** (Prof. Raghunath Tewari, IIT Kanpur), which spends its last two weeks on things the printed syllabus doesn't name: decidability, the reduction technique, Rice's theorem and an introduction to NP-completeness. All of it is here, in §6.
+
+**Everything is checked:** every DFA, regular expression, grammar, PDA and Turing machine in this doc, including the practice answers, was run through a simulator (`tools/automata.py`) against its definition on all short strings.
 
 ---
 
@@ -12,498 +14,813 @@
 
 | Time | Block | What you're doing |
 | --- | --- | --- |
-| Hour 0 (30 min) | §1 The big picture | Why this subject exists at all, and the one diagram that organises everything else |
-| Hours 1–2 | §2 Unit 1: Finite Automata | DFA, NFA, subset construction, minimisation, Mealy/Moore |
-| Hours 3–4 | §3 Unit 2: Regex, Arden, Pumping Lemma | Build REs, Arden's theorem, prove non-regularity |
-| Hours 5–6 | §4 Unit 3: Context-Free Grammars | Design CFGs, parse trees, ambiguity, CNF |
-| — | **Meal / 15 min walk** | Seriously, take it — short-term memory needs the break |
-| Hours 7–8 | §5 Unit 4: Pushdown Automata | Design PDAs, CFG↔PDA |
-| Hours 9–10 | §6 Unit 5: Turing Machines & Computability | TM design, decidability, reductions, Rice's theorem, P/NP |
-| Hour 11 | §7 The 2025 paper, start to finish | Do it cold, then check against the solved doc |
-| Hour 12 | §8 Recipes cheat-sheet + weak-spot redo | Rebuild whichever construction felt shakiest, from memory |
-| Night | Sleep | Numericals and constructions go wrong when you're tired — don't cut this |
+| Hour 0 (30 min) | §1 The big picture | Why the subject exists, and the one diagram that organises everything |
+| Hours 1 and 2 | §2 Unit 1: Finite Automata | DFA, NFA, subset construction, minimisation, Mealy/Moore |
+| Hours 3 and 4 | §3 Unit 2: Regex, Arden, Pumping Lemma | Build REs, Arden's theorem, prove non-regularity |
+| Hours 5 and 6 | §4 Unit 3: Context-Free Grammars | Design CFGs, parse trees, ambiguity, simplification, CNF |
+| Break | **Meal, 15 min walk** | Take it. Short-term memory needs the break |
+| Hours 7 and 8 | §5 Unit 4: Pushdown Automata | Design PDAs, CFG to PDA |
+| Hours 9 and 10 | §6 Unit 5: Turing Machines and Computability | TM design, primitive recursion, decidability, reductions, Rice, P/NP |
+| Hour 11 | §7 The 2025 paper, cold | Do it under time, then check against the solved doc |
+| Hour 12 | §8 Cheat sheet, redo weak spots | Rebuild the construction that felt shakiest, from memory |
+| Night | Sleep | Constructions go wrong when you're tired |
 | Morning | §8 again, 20 minutes | Read the cheat sheet once before you walk in |
 
-If you only have half a day, do §1, §2, §4, §5(PDA design + CFG↔PDA), §6(TM design + the decidability/Rice/NP box), and §8 — skip the pumping-lemma proof mechanics and CNF conversion steps (read their *statements* only), since those are worth fewer marks per minute spent.
+**If you only have half a day:** do §1, §2, §4, §5 (PDA design and CFG to PDA), §6 (TM design, primitive recursion, the decidability box, Rice, P/NP) and §8. Read only the *statements* of the pumping lemma and the CNF steps.
+
+**How the paper looks:** 5 questions, one per unit, each with 3 parts, attempt **any 2 parts** of each. So you never need every topic, but you need at least 2 solid topics per unit.
 
 ---
 
-## 1. The big picture — why any of this exists
+## 1. The big picture: why any of this exists
 
-**The question the whole subject answers:** *given a "machine" with some fixed kind of memory, what sets of strings can it recognise?* As the machine's memory gets richer, it recognises richer sets of languages. That's the entire subject in one sentence. Everything else is working out exactly how much richer, and what the richer machines look like.
-
-**The four memory types, weakest to strongest:**
+**The question the whole subject answers:** *given a machine with a certain kind of memory, which sets of strings can it recognise?* The richer the memory, the richer the sets. Everything else is working out exactly how much richer, and what the machines look like.
 
 | Machine | Memory | Language class | Can do | Can't do |
 | --- | --- | --- | --- | --- |
-| **Finite automaton (FA)** | A fixed number of states — that's it, like a light switch with finitely many positions | **Regular** | "ends in 1", "has an even number of 0s" — anything you can track with a small, bounded summary | Count without bound: aⁿbⁿ (can't remember *how many* a's, n can be anything) |
-| **Pushdown automaton (PDA)** | FA + a **stack** (unbounded, but last-in-first-out — like a spring-loaded plate dispenser) | **Context-free** | Match **one** nested/paired count: aⁿbⁿ, balanced brackets | Match **two independent** counts: aⁿbⁿcⁿ (by the time you've used the stack to check a's against b's, that information is gone — you can't also check against c's) |
-| **Linear bounded automaton (LBA)** | A tape exactly as long as the input, read/write | **Context-sensitive** | aⁿbⁿcⁿ, and more | (Rarely examined directly here — mentioned for completeness) |
-| **Turing machine (TM)** | An **infinite** tape, read/write, head moves both ways | **Recursively enumerable** | Anything any algorithm can ever do (Church–Turing thesis) | Some questions have *no* algorithm at all — not "too slow", **impossible** (§6 of this doc) |
+| **Finite automaton (FA)** | A fixed number of states, nothing else | **Regular** | "ends in 1", "even number of 0s" | Count without a limit: aⁿbⁿ (it can't remember *how many* a's) |
+| **Pushdown automaton (PDA)** | FA plus a **stack** (unbounded, last in first out) | **Context-free** | Match **one** count or nesting: aⁿbⁿ, brackets | Two independent counts: aⁿbⁿcⁿ (matching a's with b's uses up the stack) |
+| **Linear bounded automaton (LBA)** | A read/write tape as long as the input | **Context-sensitive** | aⁿbⁿcⁿ and more | (Rarely examined on its own) |
+| **Turing machine (TM)** | An **infinite** read/write tape, head moves both ways | **Recursively enumerable** | Anything any algorithm can do | Some questions have *no* algorithm at all (§6) |
 
-This is the **Chomsky hierarchy**, and it is strict inclusion all the way: Regular ⊂ Context-free ⊂ Context-sensitive ⊂ Recursively-enumerable. Each unit of the course hands you one more machine and shows you exactly what new power its extra memory buys.
+This is the **Chomsky hierarchy**: Regular ⊂ Context-free ⊂ Context-sensitive ⊂ Recursively enumerable, each strictly inside the next.
 
-```
-  Type 3            Type 2                Type 1                  Type 0
-  Regular   ⊂   Context-free    ⊂   Context-sensitive   ⊂   Recursively enumerable
-     ^                ^                      ^                        ^
-     |                |                      |                        |
-    FA               PDA                    LBA                       TM
- (states only)   (+ a stack)          (+ bounded tape)        (+ infinite tape)
-```
+<img alt="Chomsky hierarchy" src="images/at-chomsky.svg" style="width:88%">
 
-**Why you should care about this diagram specifically:** almost every "compare X and Y" question in the paper (FA vs PDA, PDA vs TM, regular vs context-free) is really asking you to explain **one row of this table** — what memory was added, and what new language that memory buys you. Learn the table, and those questions answer themselves.
+**Why this matters for marks:** almost every "compare X and Y" question (FA vs PDA, PDA vs TM, Chomsky types) is asking you to explain **one row** of that table: what memory was added and what new language it buys. Learn the table and those questions answer themselves.
 
-**The other half of the subject — grammars.** A *machine* recognises a language (yes/no, by running). A *grammar* generates a language (produces its strings, by rewriting). Chomsky showed these are two views of the same four classes:
+**The other half: grammars.** A *machine* recognises a language (says yes/no). A *grammar* generates it (produces its strings by rewriting). They describe the same four classes:
 
-| Chomsky type | Grammar restriction | Matches |
+| Chomsky type | Grammar rule shape | Matching machine |
 | --- | --- | --- |
 | Type 3 (regular) | A → aB or A → a | FA |
 | Type 2 (context-free) | A → (anything) | PDA |
 | Type 1 (context-sensitive) | left side no longer than right side | LBA |
-| Type 0 (unrestricted) | no restriction at all | TM |
+| Type 0 (unrestricted) | no restriction | TM |
 
-Keep this whole picture in your head as you go unit by unit — each unit is "here's the next machine, here's the next grammar, here's the new thing it can do that the last one couldn't."
+> **Practice 1.1** (2024 Q3(c) style) Describe the relation between language, grammar and automaton with an example.
+
+**Answer.** A **language** is a set of strings. A **grammar** generates exactly the strings of a language; an **automaton** accepts exactly them. For each Chomsky type, the grammars of that type and the matching machines describe the same languages. Example: L = {aⁿbⁿ : n ≥ 1} is generated by the CFG S → aSb | ab and accepted by a PDA that pushes for a and pops for b. It is not regular, so no type-3 grammar or FA exists for it.
 
 ---
 
-## 2. Unit 1: Finite Automata — from zero
+## 2. Unit 1: Finite Automata
 
-### 2.1 The vocabulary, built up slowly
+### 2.1 The vocabulary
 
-An **alphabet** Σ is just a finite set of symbols you're allowed to use — e.g. Σ = {0, 1}. A **string** is a sequence of symbols from Σ, like `0110`; the **empty string** ε has zero symbols. **Σ\*** means "every string you can make from Σ, including ε" — an infinite set. A **language** is simply *any subset of Σ\** you choose to care about — e.g. "all strings ending in 1" is a language. That's it: a language is just a yes/no rule on strings. The whole subject is about which rules (languages) which machines can enforce.
+An **alphabet** Σ is a finite set of symbols, e.g. Σ = {0, 1}. A **string** is a finite sequence of them, like `0110`; **ε** is the empty string (length 0). **Σ\*** is every string over Σ, including ε (an infinite set). A **language** is any subset of Σ\*, i.e. any yes/no rule on strings, like "strings ending in 1". The whole subject is about which rules which machines can enforce.
 
-### 2.2 The DFA: the simplest machine that can enforce a rule
+### 2.2 The DFA
 
-Picture a **turnstile**. It's always in exactly one of two states: locked or unlocked. A coin or a push moves it to exactly one next state. It has no other memory — it doesn't remember how many people passed through yesterday. A **DFA (deterministic finite automaton)** generalises this: a machine with a finite set of states, reading input one symbol at a time, moving to **exactly one** next state each time, with no other memory at all.
+Think of a **turnstile**: always in exactly one state (locked or unlocked); a coin or a push moves it to exactly one next state; it remembers nothing else. A **DFA (deterministic finite automaton)** is that idea in general: finitely many states, read the input one symbol at a time, move to **exactly one** next state each time.
 
 **Formally**, a DFA is a 5-tuple **M = (Q, Σ, δ, q₀, F)**:
 
 - Q: finite set of states.
-- Σ: the alphabet.
-- δ: Q × Σ → Q, the **transition function** — tells you, for every state and every symbol, the one next state.
+- Σ: the input alphabet.
+- δ: Q × Σ → Q, the **transition function** (one next state for every state and symbol).
 - q₀ ∈ Q: the start state.
 - F ⊆ Q: the final (accepting) states.
 
-You **run** a DFA on a string by starting at q₀ and following δ, one symbol at a time. If you end in a state in F, the DFA **accepts**; otherwise it rejects. The DFA's **language** = the set of all strings it accepts.
+**Running it:** start at q₀, follow δ symbol by symbol. If you end in a state of F, **accept**; otherwise reject. The **language** of M is the set of strings it accepts.
 
-**Two ways to write δ**, and when to use each:
+**Two ways to write δ:**
 
-- **State diagram:** a drawing — circles for states, arrows for transitions, double circles for final states. Good for *designing* and for *seeing* the pattern at a glance.
-- **State table:** one row per state, one column per symbol, cell = next state. Good for *computing* (follow the table mechanically) and for *algorithms* like subset construction and minimisation.
+- **State diagram:** circles for states, arrows for transitions, a double circle for final states, an arrow from nowhere into the start state. Best for designing and seeing the pattern.
+- **State table:** one row per state, one column per symbol, each cell = next state (→ marks the start, \* marks finals). Best for computing and for algorithms (subset construction, minimisation).
 
-Example — "strings over {0,1} ending in 1":
+Example: strings over {0, 1} that **end in 1**.
 
-```
-        0                1
-      ┌───┐            ┌───┐
-      v   │     1      v   │
- --> (q0) ────────>  ((q1))
-       ^                │
-       └───────0────────┘
-```
+<img alt="DFA for strings ending in 1" src="images/at-dfa-ends1.svg" style="width:52%">
 
 | State | 0 | 1 |
 | --- | --- | --- |
 | → q0 | q0 | q1 |
 | \* q1 | q0 | q1 |
 
-Trace `011`: q0 →(0) q0 →(1) q1 →(1) q1. Ends in q1 (final): **accept**. Trace `010`: q0 → q0 → q1 → q0. Ends in q0: **reject**. That's the entire mechanics of a DFA — there is nothing more to it than "follow the arrows, check the last state."
+Trace `011`: q0 →(0) q0 →(1) q1 →(1) q1, ends in q1: **accept**. Trace `010`: q0 → q0 → q1 → q0: **reject**. That's all a DFA does: follow the arrows, check the last state.
 
-**Designing your own DFA — the general method:** ask yourself *"what is the smallest amount of information about the string-so-far that I need to remember to decide the ending?"* Each distinct answer becomes one state. E.g. for "ends in 1": you only need to remember "was the last symbol read a 1 or not" — two possible answers, two states. For "contains the substring 01": you need to remember "have I seen a 0 not yet followed by a 1" and "have I already seen 01" — that's the construction below.
+**How to design a DFA (the general method):** ask *"what is the least I must remember about the string so far to decide?"* Each possible answer becomes a state. For "ends in 1" you only need "was the last symbol a 1?": two answers, two states.
 
-**Recipe — "contains substring 01" (practice this one, it generalises to any fixed-substring question):**
+**Recipe: "contains the substring 01"** (works for any fixed substring):
 
-- q0 = "haven't seen anything useful yet (or last symbol was 1)"
-- q1 = "just saw a 0, waiting for a 1 to complete the pattern"
-- q2 = "already saw 01 somewhere — accept forever now" (a **trap**, but an accepting one)
+<img alt="DFA for strings containing 01" src="images/at-dfa-contains01.svg" style="width:70%">
+
+| State | Meaning | 0 | 1 |
+| --- | --- | --- | --- |
+| → q0 | nothing useful yet | q1 | q0 |
+| q1 | just saw a 0, waiting for a 1 | q1 | q2 |
+| \* q2 | already saw 01 | q2 | q2 |
+
+q2 is an accepting **trap**: once the pattern has appeared, nothing can undo it.
+
+> **Practice 2.1** Design a DFA over {0, 1} for strings with an **even number of 0s** (2022 Q2(a) asks the RE for the same language).
+
+**Answer.** Remember only the parity of the 0s seen so far. Two states, E (even, start and final) and O (odd).
 
 | State | 0 | 1 |
 | --- | --- | --- |
-| → q0 | q1 | q0 |
-| q1 | q1 | q2 |
-| \* q2 | q2 | q2 |
+| → \* E | O | E |
+| O | E | O |
 
-(Checked by computer: accepts exactly the strings containing `01`, for every string up to length 10 — e.g. `01`, `10 01`→`1001` ✓, rejects `000`, `111`, `110` ✗.)
+Check: `1001` has two 0s: E →1 E →0 O →0 E →1 E, accept. `10` has one 0: ends in O, reject.
 
-### 2.3 The NFA: the same job, but allowed to guess
+> **Practice 2.2** DFA over {0, 1} where the **number of 1s is a multiple of 3** (2022).
 
-A **DFA** must have *exactly one* next state for every (state, symbol) pair. An **NFA (non-deterministic finite automaton)** relaxes this: from a state, a symbol can lead to **several** states, or **none**. Think of it as **cloning yourself at every fork** in the road and accepting if **any** clone ends up in a final state. (An ε-NFA additionally allows a move on no input at all.)
+**Answer.** Remember the count of 1s mod 3: states r0 (start, final), r1, r2. A 1 moves r0 → r1 → r2 → r0; a 0 keeps the state.
 
-**The single most important fact about NFAs:** they are **no more powerful** than DFAs. Every NFA has an equivalent DFA. This is surprising at first — "guessing" sounds powerful — but the DFA can simulate *all* the NFA's guesses simultaneously, just by tracking **the set of states the NFA could currently be in**. That's the whole idea of:
+| State | 0 | 1 |
+| --- | --- | --- |
+| → \* r0 | r0 | r1 |
+| r1 | r1 | r2 |
+| r2 | r2 | r0 |
 
-**Subset construction (NFA → DFA), the general algorithm:**
+Check: `10101` has three 1s: r0 → r1 → r1 → r2 → r2 → r0, accept.
 
-1. DFA start state = **{NFA start state}** (a set containing one state).
-2. For each DFA state S (always a *set* of NFA states) and symbol a: the next DFA state = the **union** of the NFA's δ(q, a) over every q in S.
-3. Keep generating new DFA states this way until no new sets appear.
-4. A DFA state is **final** if the set it represents contains **any** NFA final state.
+> **Practice 2.3** DFA over {a, b} for strings that **start with a and end with b**.
 
-Work through it on the Unit 1 doc's worked 2025 example (NFA with q0, q1, q2) — it's fully traced there with a verification table, and is exactly this algorithm, four iterations, 4 resulting DFA states. **Memorise the four steps above, not the specific example** — any NFA-to-DFA question is these same four steps with different numbers.
+**Answer.** Four states: s (start), A (started with a, last symbol a), F (started with a, last symbol b, final), D (started with b: dead).
 
-### 2.4 Minimisation: shrinking a DFA to its smallest form
+| State | a | b |
+| --- | --- | --- |
+| → s | A | D |
+| A | A | F |
+| \* F | A | F |
+| D | D | D |
 
-Two states are **equivalent** if, no matter what string you feed from there onward, they always agree on accept/reject. If two states are equivalent, you can merge them without changing the language. The **minimum DFA** is unique (up to renaming states).
+Check: `aab` → s, A, A, F: accept. `aba` → ends in A: reject. `bab` → D forever: reject.
 
-**The partition-refinement algorithm, step by step** (this is the one to memorise — every minimisation question is this loop):
+### 2.3 The NFA
 
-1. **Delete unreachable states** (states no path from q0 reaches) — they can never affect anything.
-2. **Round 0:** split all states into two groups — **final** and **non-final**. (If two states disagree on accept/reject they obviously can't be merged.)
-3. **Round k → k+1:** within each current group, two states **stay together only if**, for **every** symbol, they go to the **same group** (from the *previous* round). If two states in the same group go to *different* groups on some symbol, **split them apart**.
-4. Repeat until a round changes nothing. Each surviving group becomes **one state** of the minimum DFA.
+A DFA must have *exactly one* next state for each (state, symbol). An **NFA (non-deterministic finite automaton)** may have **several** next states, or **none**: δ: Q × Σ → 2^Q (a *set* of states). Picture **cloning yourself at every fork** and accepting if **any** clone ends in a final state. (An ε-NFA can also move without reading input.)
 
-Work through the Unit 1 doc's 2025 example (6 states → 5 states, only C and E turn out equivalent) — it executes exactly this loop three times and is independently verified there with test strings on both the original and minimised machine. **The verification trick worth remembering:** after minimising, re-run a handful of strings on *both* the original and the minimised DFA and check they agree — that's your proof the merge was safe, and the exam explicitly asks you to "verify with suitable strings."
+**The key fact: NFAs are not more powerful than DFAs.** Every NFA has an equivalent DFA, because a DFA can track **the set of states the NFA might be in**. That is the **subset construction**:
 
-### 2.5 Mealy and Moore machines: automata that talk back
+1. DFA start state = **{NFA start state}**.
+2. For a DFA state S (a set) and a symbol a: next state = **union** of δ(q, a) over all q in S.
+3. Repeat until no new sets appear (∅, if it appears, is a dead state).
+4. A DFA state is **final** if its set **contains** an NFA final state.
 
-So far, machines only say yes/no at the *end*. A **Mealy** or **Moore** machine produces **output** the whole way through — useful for things like a vending machine or traffic light.
+**Worked (2025 Q1(b)):** NFA with δ(q0, 0) = {q0, q1}, δ(q0, 1) = {q0}, δ(q1, 1) = {q2}, δ(q2, 0) = {q1, q2}; q2 final.
+
+<img alt="NFA from the 2025 paper" src="images/at-nfa-2025.svg" style="width:65%">
+
+| DFA state | on 0 | on 1 |
+| --- | --- | --- |
+| → A = [q0] | {q0,q1} = B | {q0} = A |
+| B = [q0, q1] | {q0,q1} ∪ ∅ = B | {q0} ∪ {q2} = C |
+| \* C = [q0, q2] | {q0,q1} ∪ {q1,q2} = D | {q0} ∪ ∅ = A |
+| \* D = [q0, q1, q2] | D | {q0} ∪ {q2} = C |
+
+<img alt="Equivalent DFA" src="images/at-dfa-2025.svg" style="width:85%">
+
+C and D are final because they contain q2. Check `01`: A → B → C, accept (NFA path q0 → q1 → q2).
+
+> **Practice 2.4** Convert to a DFA: NFA over {0, 1} with δ(q0, 0) = {q0, q1}, δ(q0, 1) = {q0}, δ(q1, 1) = {q2}, final q2. (What does it accept?)
+
+**Answer.**
+
+| DFA state | 0 | 1 |
+| --- | --- | --- |
+| → [q0] | [q0, q1] | [q0] |
+| [q0, q1] | [q0, q1] | [q0, q2] |
+| \* [q0, q2] | [q0, q1] | [q0] |
+
+Three states. It accepts strings **ending in 01**: the NFA guesses that the current 0 is the second-last symbol.
+
+### 2.4 Minimisation
+
+Two states are **equivalent** if for every input string from there on, both accept or both reject. Merging equivalent states gives the **minimum DFA** (unique up to renaming).
+
+**Partition refinement (the algorithm to memorise):**
+
+1. Remove states unreachable from the start.
+2. **Round 0:** two groups: final and non-final.
+3. **Next round:** inside a group, two states stay together only if, for **every** symbol, they go into the **same group** of the previous round. Otherwise split them.
+4. Repeat until a round changes nothing. Each group becomes one state.
+
+(JMI papers call this the "matrix method" when done with a table of pairs: mark pairs (final, non-final), then repeatedly mark a pair if some symbol sends it to a marked pair; unmarked pairs are equivalent. Same result.)
+
+**Worked (2025 Q1(c)):** A (0→B, 1→C), B (0→A, 1→D), C (0→E, 1→F, final), D (0→E, 1→F), E (0→E, 1→F, final), F (0→F, 1→F), start A.
+
+- P₀ = {C, E}, {A, B, D, F}.
+- Round 1: C and E both go (0 → final group, 1 → non-final): stay. A goes (non-final, final), B (non-final, non-final), D (final, non-final), F (non-final, non-final). P₁ = {C, E}, {A}, {D}, {B, F}.
+- Round 2: B goes 0 → A, F goes 0 → F, different groups: split. P₂ = {C, E}, {A}, {B}, {D}, {F}.
+- Round 3: C and E still agree. Stop.
+
+<img alt="Minimised DFA" src="images/at-min-dfa-2025.svg" style="width:75%">
+
+Only C ≡ E: the minimum DFA has 5 states. **Verify** (the exam asks for this): `10` gives A → C → E (accept) in the original and A → CE → CE (accept) in the minimised one; `11` rejects in both.
+
+> **Practice 2.5** Minimise: A (0→B, 1→C), B (0→B, 1→D), C (0→B, 1→C), D (0→B, 1→C), start A, final D.
+
+**Answer.** P₀ = {D}, {A, B, C}. Round 1: A goes (B, C) = (non-final, non-final), B goes (B, D) = (non-final, **final**), C goes (B, C) = (non-final, non-final). So P₁ = {D}, {B}, {A, C}. Round 2: A and C both go 0 → B, 1 → C (group {A, C}): stay. **A ≡ C; 3 states: {A, C}, B, D.** It's the "ends in 01" machine again.
+
+### 2.5 Mealy and Moore machines
+
+These produce **output** the whole way through instead of a yes/no at the end (vending machines, traffic lights).
 
 | | Moore | Mealy |
 | --- | --- | --- |
-| Output depends on | **state only** | **state AND the current input symbol** |
-| Output attached to | each state | each transition |
-| Output length for input of length n | n + 1 (state outputs include the start state) | n |
-| Reacts | one step late (you see the *previous* input's effect) | immediately |
+| Output depends on | **state only** | **state and current input** |
+| Output written | inside each state (q/0) | on each transition (a/0) |
+| Outputs for input of length n | n + 1 (includes the start state) | n |
+| Reacts | one step later | immediately |
+| Tuple | (Q, Σ, Δ, δ, λ, q₀), λ: Q → Δ | (Q, Σ, Δ, δ, λ, q₀), λ: Q × Σ → Δ |
 
-**Converting between them, the rule:** Moore → Mealy is easy (copy the entering state's output onto the transition that enters it); Mealy → Moore sometimes needs **splitting a state into copies** when the same state is reached with different outputs on different transitions — so the Moore version can end up with *more* states.
+Example: Moore machine giving (number of 1s read) mod 3. Input `1011` visits q0, q1, q1, q2, q0 and outputs 0 1 1 2 0.
 
-Quick recap of Unit 1 before moving on: DFA = exactly one transition per symbol; NFA may branch; subset construction = DFA states are *sets* of NFA states; minimisation = merge states that always agree; Moore outputs per state, Mealy per transition.
+<img alt="Moore machine counting 1s mod 3" src="images/at-moore-mod3.svg" style="width:48%">
+
+**Conversions.** Moore → Mealy: for each transition into state q, output λ(q) on that transition (same number of states). Mealy → Moore: a state entered with different outputs is split into copies, one per output (may need more states).
+
+> **Practice 2.6** (Sample paper 2022) Construct Mealy and Moore machines that output 1 whenever the last three inputs were 111.
+
+**Answer.** Remember how many 1s in a row (0, 1, or 2 or more).
+
+**Mealy** (states s0, s1, s2; label input/output):
+
+| State | on 0 | on 1 |
+| --- | --- | --- |
+| → s0 | s0, 0 | s1, 0 |
+| s1 | s0, 0 | s2, 0 |
+| s2 | s0, 0 | s2, **1** |
+
+**Moore** (needs a 4th state, because "third 1 just read" must output 1 from the state itself): t0/0, t1/0, t2/0, t3/1, with 1: t0 → t1 → t2 → t3 → t3, and 0: every state → t0.
+
+Check on `0111101`: Mealy outputs `0001100`; Moore outputs `0 0001100` (one extra leading output from the start state).
 
 ---
 
 ## 3. Unit 2: Regular Expressions, Arden's Theorem, Pumping Lemma
 
-### 3.1 Regular expressions: a formula instead of a diagram
+### 3.1 Regular expressions
 
-A **regular expression (RE)** is a compact algebraic way to write the *same* languages that DFAs/NFAs recognise. Built from single symbols, ∅ (nothing) and ε (empty string), combined with:
+A **regular expression (RE)** is a formula for the same languages DFAs accept. Built from symbols, ∅ and ε with:
 
-- **Union (+):** either side. `a + b` = {a, b}.
-- **Concatenation:** one after the other. `ab` = {ab}.
-- **Kleene star (\*):** zero or more repetitions. `a*` = {ε, a, aa, aaa, …}.
+- **Union (+):** `a + b` = {a, b}.
+- **Concatenation:** `ab` = {ab}.
+- **Kleene star (\*):** zero or more repetitions. `a*` = {ε, a, aa, …}.
 
-(Precedence: \* binds tightest, then concatenation, then +. Use brackets when in doubt.)
+Precedence: \* first, then concatenation, then +.
 
-**Why bother learning identities?** Because the exam always asks you to *simplify* a messy RE, and that's pure algebra once you know the rules — no automaton needed.
+| RE | Language |
+| --- | --- |
+| (a + b)\* | all strings over {a, b} |
+| (a + b)\*abb | strings ending in abb |
+| a⁺ = aa\* | one or more a's |
+| 0\*1\* | some 0s then some 1s |
+
+**Identities** (simplification is pure algebra once you know these):
 
 | Identity | Meaning |
 | --- | --- |
-| R + R = R | duplicated alternative is pointless |
-| RR\* = R\*R = R⁺ | "R, then zero-or-more R" = "one-or-more R" |
-| ε + RR\* = R\* | "zero reps, or one-or-more" = "zero-or-more" |
-| R\*R\* = R\* = (R\*)\* | star of a star changes nothing new |
-| PR + QR = (P + Q)R | factor out a common suffix (or prefix: RP + RQ = R(P+Q)) |
+| ∅ + R = R, ∅R = ∅, εR = R | ∅ adds nothing to a union and kills a concatenation; ε is neutral |
+| R + R = R | a repeated alternative adds nothing |
+| RR\* = R\*R = R⁺ | R then zero-or-more R = one-or-more R |
+| ε + RR\* = R\* | none, or one-or-more = zero-or-more |
+| R\*R\* = R\* = (R\*)\* | starring twice changes nothing |
+| (P + Q)\* = (P\*Q\*)\* = (P\* + Q\*)\* | any mix of P's and Q's |
+| PR + QR = (P + Q)R | factor out a common suffix (or prefix) |
 
-**Worked simplification (2025 Q2(a) style):** `(a+b)*a(a+b)* + (a+b)*b(a+b)*`. Let R = (a+b). This is `R*aR* + R*bR*` = `R*(a+b)R*` (factoring, since a+b = R) = `R*RR*` = `R⁺R*` = `RR*R*` = `RR*` = `R⁺` = **(a+b)⁺**. *Meaning check* (always do this — it catches algebra slips): "contains at least one a" union "contains at least one b" = "contains at least one symbol" = every non-empty string = (a+b)⁺. ✓.
+**Worked (2025 Q2(a)):** `(a+b)*a(a+b)* + (a+b)*b(a+b)*`. Let R = (a + b): R\*aR\* + R\*bR\* = R\*(a + b)R\* = R\*RR\* = R⁺R\* = RR\* = **(a + b)⁺**. *Meaning check* (always do it): "has an a" or "has a b" = "has at least one symbol" = every non-empty string. ✓
 
-### 3.2 Arden's theorem: turning a DFA into an RE
+> **Practice 3.1** (2022, 2024) Write REs over {0, 1} for: (a) an even number of 0s; (b) number of 1s a multiple of 3; (c) number of 0s a multiple of 3; (d) strings not containing `10`.
 
-**Arden's theorem:** if R = Q + RP (P has no ε) then the **unique** solution is **R = QP\***.
+**Answer.**
 
-*Why this makes sense without memorising it as magic:* "R is Q, or R followed by a P" means: start with Q, then optionally follow it by any number of P's — Q, QP, QPP, QPPP, … which is exactly QP\*.
+- (a) **1\*(01\*01\*)\***: any 1s, then pairs of 0s with 1s anywhere between.
+- (b) **0\*(10\*10\*10\*)\***: groups of exactly three 1s, 0s anywhere.
+- (c) **1\*(01\*01\*01\*)\***: same idea with the roles swapped.
+- (d) **0\*1\***: once a 1 appears, a 0 can never follow it.
 
-**Using it to convert a DFA to an RE — the general method:**
+> **Practice 3.2** Simplify ε + 1\*(011)\*(1\*(011)\*)\*.
 
-1. Write **one equation per state**: state = sum over every incoming arrow of (source-state · symbol-on-that-arrow). Add **+ ε** to the start state's equation (you can "be at" the start state having read nothing).
-2. **Solve** the system by substitution, using Arden's theorem whenever an equation looks like "state = (other stuff) + state·P".
-3. The final answer = the **sum** of the expressions you get for each **final** state.
+**Answer.** Let P = 1\*(011)\*. The expression is ε + PP\* = P\* (identity ε + RR\* = R\*). And P\* = (1\*(011)\*)\* = **(1 + 011)\*** (identity (P\*Q\*)\* = (P + Q)\*).
 
-Walk through the Unit 2 doc's worked example (q0 self-loop on 0, q0→q1 on 1, q1 self-loop on 1, q1→q0 on 0, final q1 = "ends in 1"): it executes exactly these three steps and lands on `(0 + 11*0)*11*` — which you can sanity check is equivalent to the far simpler `(0+1)*1` (anything, then a final 1).
+### 3.2 Arden's theorem: DFA to RE
 
-### 3.3 Closure properties: what you're always allowed to assume
+**Arden's theorem:** if P and Q are REs and P does not contain ε, then **R = Q + RP** has the unique solution **R = QP\***.
 
-Regular languages are **closed** under union, concatenation, star, **complement** (swap final/non-final states), **intersection** (build the product automaton), and reversal. "Closed" means: *doing this operation to a regular language always gives you another regular language* — useful as a shortcut (e.g., to show something's regular, express it as a closure-operation on known-regular pieces, rather than building a machine from scratch).
+*Why:* "R is Q, or R followed by P" unrolls to Q, QP, QPP, … = QP\*.
 
-### 3.4 The pumping lemma: how to prove a language is NOT regular
+**Proof sketch (2022 and 2024 ask "state and prove"):** *QP\* is a solution:* Q + (QP\*)P = Q(ε + P\*P) = QP\*. *It is the only one:* substitute R = Q + RP into itself k times: R = Q(ε + P + … + Pᵏ) + RPᵏ⁺¹. Take any string w ∈ R of length k. Every string in RPᵏ⁺¹ has length at least k + 1 (P has no ε, so each P adds a symbol), so w is not there; hence w ∈ Q(ε + … + Pᵏ) ⊆ QP\*. So R ⊆ QP\*, and with the first part, R = QP\*.
 
-**The intuition first, before the formal statement:** a DFA has only finitely many states — say p of them. Feed it a string **longer than p** symbols, and by **pigeonhole** (more symbols read than states available), some state *must* repeat somewhere in the first p steps. Between the two visits to that repeated state, the DFA read some non-empty chunk of the string — call it **y** — that forms a **loop**. Since it's a loop, you can go around it any number of times (repeat y, or skip it entirely) and the DFA still ends up exactly where it would have otherwise. That's the whole lemma: **long accepted strings must contain a "pumpable" loop.**
+**Usefulness:** it turns a finite automaton into a regular expression mechanically, which proves every FA language is regular.
 
-**Formal statement:** if L is regular, there is a constant **p ≥ 1** (≤ the number of states of some DFA for L) such that every w ∈ L with **|w| ≥ p** can be split as **w = xyz** with:
+**Method (DFA to RE):**
 
-1. **|y| ≥ 1** (something is actually being pumped),
-2. **|xy| ≤ p** (the loop happens within the first p symbols — this constrains *where* y can be),
-3. **xyⁱz ∈ L for every i ≥ 0** (pump up, pump down to i=0, always still in L).
+1. One equation per state: state = sum over incoming arrows of (source state · symbol). Add **+ ε** to the start state's equation.
+2. Solve by substitution, applying Arden whenever you get "X = something + X·P".
+3. The RE is the sum of the expressions for the final states.
 
-**How to actually use it (the proof template — memorise this shape, not just one example):**
+**Worked:** the "ends in 1" DFA from §2.2: q1 = q0·1 + q1·1, so (Arden) q1 = q0 1 1\*. Then q0 = ε + q0·0 + q1·0 = ε + q0(0 + 11\*0), so q0 = (0 + 11\*0)\*. Answer: **(0 + 11\*0)\*11\***, which is the same language as (0 + 1)\*1.
 
-1. **Assume**, for contradiction, that L **is** regular, with pumping length p.
-2. **Choose** a specific string w ∈ L, cleverly, with |w| ≥ p — pick it so that *every* possible split will be forced to break something.
-3. Consider **any** split w = xyz obeying conditions 1 and 2. Use condition 2 (|xy| ≤ p) to pin down **where** y must fall (e.g., "y must be entirely inside the a's, since |xy| ≤ p ≤ (number of a's)").
-4. Show that **some** choice of i (usually i = 2, or i = 0) makes xyⁱz **leave** L.
-5. **Contradiction** — so L is not regular.
+> **Practice 3.3** DFA over {a, b}: q0 (start) goes to q1 on a, q1 goes back to q0 on b, q1 is final, every other move goes to a dead state. Find the RE with Arden's theorem.
 
-**Worked example — L = {aⁿbⁿ | n ≥ 0} is not regular:**
+**Answer.** Equations (the dead state never reaches a final state, so it is dropped): q0 = ε + q1 b and q1 = q0 a. Substitute: q0 = ε + q0 ab, so by Arden (Q = ε, P = ab) **q0 = (ab)\***. Then **q1 = (ab)\*a**, and that is the answer. Check: `aba` ✓, `ab` ✗ (ends in q0).
 
-Assume L regular with pumping length p. Choose **w = aᵖbᵖ** ∈ L. Any split w = xyz with |xy| ≤ p forces y to sit entirely among the first p symbols, which are all a's — so **y = aᵏ** for some k ≥ 1. Then xy²z = aᵖ⁺ᵏbᵖ has **more a's than b's**, so xy²z ∉ L. Contradiction. **L is not regular.**
+### 3.3 Closure and decision properties
 
-**The trap to watch for (2025 asked exactly this):** the pumping lemma is only a **necessary** condition — every regular language satisfies it, but **some non-regular languages satisfy it too**, so it can **never prove regularity**, and sometimes it simply fails to settle the question. Worse, a language that *looks* like a counting language can secretly **be regular** — always check the actual structure before reaching for the lemma. Example: L = {w | #(occurrences of "ab") = #(occurrences of "ba") in w} *looks* like a counting problem, but tracking through any string shows **ab- and ba-switches always alternate**, so the counts are equal **exactly when the string starts and ends with the same symbol** — a condition a 5-state DFA can check directly (remember first letter, remember last letter). This L **is regular**; trying to pump-lemma it to "not regular" would fail (correctly — because it's not false, it's the *wrong tool* for a true positive), and the correct answer is to build the DFA instead, see the full proof in the Unit 2 doc.
+Regular languages are **closed** under union, concatenation, star, **complement** (swap final and non-final in a DFA), **intersection** (product automaton), difference and reversal. Closed = applying the operation to regular languages gives a regular language.
 
-Quick recap: RE identities simplify via algebra; Arden's theorem solves R = Q + RP as R = QP\*; closure properties let you build new regular languages from old ones; pumping lemma proves **non**-regularity only, via "assume regular → choose w → every split breaks → contradiction" — and always sanity-check whether the language might secretly be regular first.
+Decidable questions about them: is w in L, is L empty, is L finite, are two regular languages equal (minimise both, compare).
+
+> **Practice 3.4** (Sample paper 2022) True or false, with reasons: (a) every subset of a regular set is regular; (b) every finite subset of a non-regular set is regular.
+
+**Answer.** (a) **False.** {aⁿbⁿ} is a subset of the regular set (a + b)\* but is not regular. (b) **True.** Every finite language is regular (it's a union of finitely many strings, each a regular expression), no matter where it came from.
+
+### 3.4 The pumping lemma
+
+**Intuition first.** A DFA has finitely many states, say p. Feed it a string with at least p symbols: in the first p steps it visits p + 1 states, so by **pigeonhole** some state repeats. Between the two visits it read a non-empty chunk **y** that forms a **loop**. You can go round the loop any number of times, or skip it, and still end in the same place.
+
+<img alt="Pumping lemma picture" src="images/at-pumping.svg" style="width:72%">
+
+**Statement:** if L is regular, there is a **p ≥ 1** such that every w ∈ L with **|w| ≥ p** can be split **w = xyz** with:
+
+1. **|y| ≥ 1**,
+2. **|xy| ≤ p** (the loop is inside the first p symbols),
+3. **xyⁱz ∈ L for every i ≥ 0**.
+
+**Proof template for "L is not regular":**
+
+1. Assume L is regular, with pumping length p.
+2. Choose a specific w ∈ L with |w| ≥ p, picked so every split breaks.
+3. Use |xy| ≤ p to say where y must be (usually "inside the first block").
+4. Find an i (often 2 or 0) with xyⁱz ∉ L.
+5. Contradiction, so L is not regular.
+
+**Worked:** L = {aⁿbⁿ}. Take w = aᵖbᵖ. Since |xy| ≤ p, y = aᵏ with k ≥ 1. Then xy²z = aᵖ⁺ᵏbᵖ has more a's than b's: not in L. Contradiction.
+
+**Limits (2025 asked "effectiveness and limitations"):** it is only a **necessary** condition. Every regular language passes it, but some non-regular ones pass too, so it can **never prove a language regular**, and success depends on choosing the right w.
+
+**The trap (2025 Q2(c)):** L = {w over {a, b} : #ab = #ba} *looks* like counting, but switches a→b and b→a alternate, so the counts are equal exactly when the string **starts and ends with the same letter**. That is regular (a 5-state DFA remembers the first and last letters). The right answer is "it satisfies the lemma, and here's the DFA", not a fake non-regularity proof. Always check the structure first.
+
+> **Practice 3.5** (2024 Q2(c)) Show L = {aⁿbᵐ : n > m} is not regular.
+
+**Answer.** Assume regular with length p. Take w = **aᵖ⁺¹bᵖ** ∈ L (p + 1 > p). Since |xy| ≤ p, y = aᵏ, k ≥ 1. **Pump down** (i = 0): xz = aᵖ⁺¹⁻ᵏbᵖ, and p + 1 − k ≤ p, so the number of a's is no longer greater than the number of b's: xz ∉ L. Contradiction, so L is not regular. (Pumping *up* would not work here: more a's keeps n > m. That's why the choice of i matters.)
+
+> **Practice 3.6** (Sample paper 2022) Regular or not? (a) {1ⁿ : n even}; (b) {0ⁿ1ᵐ : n, m ≥ 0}; (c) {0ⁿ1ⁿ : n ≥ 0}.
+
+**Answer.** (a) **Regular:** (11)\*. (b) **Regular:** 0\*1\* (no matching needed). (c) **Not regular:** same proof as aⁿbⁿ with w = 0ᵖ1ᵖ.
 
 ---
 
 ## 4. Unit 3: Context-Free Grammars
 
-### 4.1 What a grammar even is
+### 4.1 What a grammar is
 
-A **grammar** is a recipe for *generating* strings, rather than a machine for *checking* them. Formally G = (V, T, P, S): V = variables (placeholders, also called non-terminals), T = terminals (the actual alphabet symbols), P = production rules (α → β, "replace α with β"), S = the start variable. You generate a string by starting at S and repeatedly applying rules until only terminals remain; **L(G)** = the set of all terminal strings reachable this way.
+A **grammar** generates strings instead of checking them: **G = (V, T, P, S)** with V the variables (non-terminals), T the terminals (alphabet symbols), P the productions α → β, and S the start variable. Start from S, keep applying rules until only terminals remain; **L(G)** is every terminal string you can reach.
 
-A **context-free grammar (CFG)** restricts every rule to the form **A → γ**: exactly **one variable** on the left (γ can be any mix of variables and terminals, including ε). This single restriction is what makes CFGs tractable — and it's exactly what the matching machine, the **PDA**, can parse with a stack (§5).
+A **context-free grammar (CFG)** allows only rules **A → γ**: one variable on the left, anything (including ε) on the right. Its machine is the PDA (§5).
 
-### 4.2 Designing a CFG — the general recipe
+### 4.2 Designing a CFG
 
-**Golden rule: whatever must match (counts or nesting), generate it together, from the outside in, in a single recursive step.** Some standard shapes to recognise and reuse:
+**Golden rule: whatever must match, generate it together, from the outside in.**
 
 | Language | Grammar | Idea |
 | --- | --- | --- |
-| aⁿbⁿ (n ≥ 1) | S → aSb \| ab | add one a on the left, one b on the right, every step |
-| aⁿb²ⁿ | S → aSbb \| abb | two b's for every a |
-| Palindromes over {a,b} | S → aSa \| bSb \| a \| b \| ε | mirror outward from the centre |
-| Equal number of a's and b's (any order) | S → aSb \| bSa \| SS \| ε | each production keeps the a/b count balanced; SS lets you glue two balanced pieces together, so unequal interleavings like "aabbab" are still reachable |
-| Union of two languages L₁, L₂ | S → S₁ \| S₂ (separate grammars for each, joined at S) | OR = alternative productions at the top |
+| aⁿbⁿ (n ≥ 1) | S → aSb \| ab | one a on the left and one b on the right per step |
+| aⁿb²ⁿ | S → aSbb \| abb | two b's per a |
+| palindromes over {a, b} | S → aSa \| bSb \| a \| b \| ε | grow outward from the middle |
+| equal numbers of a's and b's, any order | S → aSb \| bSa \| SS \| ε | each step keeps the counts equal; SS glues balanced pieces (`aabbab` = `aabb`·`ab`) |
+| union L₁ ∪ L₂ | S → S₁ \| S₂ | one grammar per part, joined at S |
 
-**Worked example (2025 Q3(a) style) — L = {aⁿbᵐ : n = m or n = 2m, n,m ≥ 1}:** this is a **union** of L₁ = {aⁿbⁿ} and L₂ = {a²ᵐbᵐ}. Generate each with its own variable:
+**Worked (2025 Q3(a)):** L = {aⁿbᵐ : n = m or n = 2m, n, m ≥ 1} is a union, so:
 
 ```
 S → A | B
-A → aAb | ab        (handles n = m)
-B → aaBb | aab       (handles n = 2m)
+A → aAb | ab        (n = m)
+B → aaBb | aab      (n = 2m)
 ```
 
-Check: `ab` (S⇒A⇒ab, n=m=1 ✓), `aab` (S⇒B⇒aab, n=2,m=1, n=2m ✓), `aabb` (S⇒A⇒aAb⇒aabb, n=m=2 ✓). Strings like `aaab` (n=3,m=1 — neither n=m nor n=2m) are correctly **not** generated — try it and see no derivation works. (Checked by computer against the definition up to length 12.)
+Check: `ab` (S ⇒ A ⇒ ab), `aab` (S ⇒ B ⇒ aab), `aabb` (S ⇒ A ⇒ aAb ⇒ aabb). `aaab` (n = 3, m = 1) has no derivation.
 
-### 4.3 Derivations, parse trees, and ambiguity
+> **Practice 4.1** (2024 Q3(a)) CFG for L = {aⁿbᵐ : m ≥ n ≥ 0}.
 
-- **Leftmost derivation (LMD):** at each step, rewrite the **leftmost** variable.
-- **Rightmost derivation (RMD):** at each step, rewrite the **rightmost** variable.
-- **Parse (derivation) tree:** root = S, each internal node's children = the right-hand side used to expand it, leaves read left-to-right = the generated string.
+**Answer.** Match each a with a b, then allow extra b's in the middle:
 
-LMD and RMD of the *same* derivation sequence just build the *same tree* in a different order — **that alone is not ambiguity.**
+```
+S → aSb | B
+B → bB | ε
+```
 
-**A grammar is ambiguous** if **some single string** has **two genuinely different parse trees** (equivalently: two different LMDs, or two different RMDs, that are not just reorderings of each other). Classic example: `E → E + E | E * E | id` — the string `id + id * id` has two trees: `(id + id) * id` and `id + (id * id)`, because at the point where you've built `E + E`, there are two different ways to have reached it depending on which operator you associated first. This matters for compilers: two trees can mean two different *meanings* (here, two different arithmetic results).
+Check: `abb` (S ⇒ aSb ⇒ aBb ⇒ abBb ⇒ abb), `bb` (S ⇒ B ⇒ bB ⇒ bbB ⇒ bb), `ε`. `aab` can't be made: every a comes with its own b.
 
-**How to check ambiguity on an exam question:** build the parse tree(s) for the given string. If at **every** step along the way there was only one applicable rule (because only one alternative's terminal matches what comes next), there's only one tree — **unambiguous for that string**. To show a grammar is ambiguous in general, you need to exhibit **one** string with two trees; to argue it's *not*, you need to argue no such string exists (often: each variable's alternatives are distinguishable by the next terminal, so there's never a real choice).
+> **Practice 4.2** (Sample paper 2022) CFG for strings over {0, 1} that contain `101`. Also find the language of S → AbB, A → aA | a, B → bB | b.
 
-### 4.4 Simplifying a CFG — three clean-ups, in this order
+**Answer.** S → A101A, A → 0A | 1A | ε (A is "any string"). For the second grammar: A gives a⁺, then a b, then B gives b⁺, so **L = a⁺bb⁺ = {aⁿbᵐ : n ≥ 1, m ≥ 2}**.
 
-1. **Remove ε-productions (A → ε):** find all **nullable** variables (can eventually derive ε). For every rule containing a nullable variable, add a version of the rule with that variable **deleted** (don't introduce new ε-rules this way, except keep S → ε once at the very start if ε ∈ L).
-2. **Remove unit productions (A → B):** if A can reach B purely through a chain of unit rules, give A direct copies of all of B's **non-unit** alternatives, then delete the unit rules.
-3. **Remove useless symbols:** first delete variables that can **never** produce a terminal string (non-generating), then delete anything **unreachable** from S.
+### 4.3 Derivations, parse trees, ambiguity
 
-**Do them in this order** — each clean-up can create new instances of the next problem (removing ε can create new unit rules; removing units can leave variables unreachable).
+- **Leftmost derivation (LMD):** always rewrite the leftmost variable.
+- **Rightmost derivation (RMD):** always rewrite the rightmost variable.
+- **Parse tree:** root S, each node's children = the right side used, leaves read left to right = the string.
 
-### 4.5 Chomsky Normal Form (CNF)
+**Worked (2025 Q3(b)):** S → NP VP, NP → Det N, VP → V NP, Det → the, N → man | telescope, V → saw. "the man saw the telescope":
 
-**CNF:** every rule is either **A → BC** (exactly two variables) or **A → a** (exactly one terminal) — plus S → ε if ε ∈ L. Why bother? It makes parse trees strictly binary, which is what the **CYK parsing algorithm** (and various proofs) need.
+- LMD: S ⇒ NP VP ⇒ Det N VP ⇒ the N VP ⇒ the man VP ⇒ the man V NP ⇒ the man saw NP ⇒ the man saw Det N ⇒ the man saw the N ⇒ the man saw the telescope.
+- RMD: S ⇒ NP VP ⇒ NP V NP ⇒ NP V Det N ⇒ NP V Det telescope ⇒ NP V the telescope ⇒ NP saw the telescope ⇒ Det N saw the telescope ⇒ Det man saw the telescope ⇒ the man saw the telescope.
 
-**Conversion, in order:**
+<img alt="Parse tree" src="images/at-parse-tree.svg" style="width:75%">
+
+The LMD and RMD build the **same tree** in different orders, so this is **not** ambiguity. Every variable here has only one rule that fits the next word: the grammar is unambiguous.
+
+**Ambiguous** = **some string has two different parse trees** (equivalently two different LMDs). Classic: E → E + E | E \* E | id, with `id + id * id`:
+
+<img alt="Two parse trees for id + id * id" src="images/at-ambiguity.svg" style="width:80%">
+
+Two trees mean two meanings (here two different values), which is why compilers avoid ambiguous grammars. Some languages are **inherently ambiguous** (every grammar for them is ambiguous), e.g. {aⁱbʲcᵏ : i = j or j = k}.
+
+> **Practice 4.3** Show S → aS | Sa | a is ambiguous.
+
+**Answer.** The string `aa` has two leftmost derivations: S ⇒ aS ⇒ aa and S ⇒ Sa ⇒ aa. The root's children are (a, S) in one tree and (S, a) in the other, so there are two parse trees: **ambiguous**.
+
+### 4.4 Simplifying a CFG
+
+In this order (each step can create work for the next):
+
+1. **Remove ε-productions:** find nullable variables (can derive ε). For each rule containing them, add copies with them deleted. (Keep S → ε only if ε ∈ L.)
+2. **Remove unit productions (A → B):** give A all of B's non-unit right sides, then delete the unit rules.
+3. **Remove useless symbols:** first variables that can never produce a terminal string (non-generating), then anything unreachable from S.
+
+> **Practice 4.4** (2022 Q3(c) and sample paper style) Simplify S → aA | B, A → aA | ε, B → b | C, C → Cc, D → d.
+
+**Answer.**
+
+- **ε step:** A is nullable. S → aA | a | B, A → aA | a.
+- **Unit step:** S → B and B → C are units. S gets B's non-unit rules (b) and C's (Cc): S → aA | a | b | Cc; B → b | Cc.
+- **Useless step:** C → Cc never ends, so C is **non-generating**: delete every rule using C. Now B and D are **unreachable** from S: delete them.
+- **Result: S → aA | a | b, A → aA | a** (language: a⁺ ∪ {b}).
+
+### 4.5 Chomsky Normal Form
+
+**CNF:** every rule is **A → BC** or **A → a** (plus S → ε if ε ∈ L). Parse trees become binary, which the CYK algorithm needs.
 
 1. Simplify first (§4.4).
-2. **Isolate terminals in long bodies:** wherever a terminal `a` appears in a body of length ≥ 2, introduce `C_a → a` and substitute `C_a` for `a`.
-3. **Break up long bodies:** a rule `A → B₁B₂…Bₖ` (k ≥ 3) becomes a chain `A → B₁X₁, X₁ → B₂X₂, …, X_{k-2} → B_{k-1}B_k`.
+2. For each terminal inside a body of length ≥ 2, add Cₐ → a and use Cₐ instead.
+3. Break A → B₁B₂…Bₖ (k ≥ 3) into A → B₁X₁, X₁ → B₂X₂, …, Xₖ₋₂ → Bₖ₋₁Bₖ.
 
-Worked example: `S → aSb | ab` → (step 2) `S → ASB | AB`, `A → a`, `B → b` → (step 3) `S → AX | AB`, `X → SB`. **Final CNF: S → AX | AB, X → SB, A → a, B → b.** Check `aabb`: S⇒AX⇒aX⇒aSB⇒aABB⇒aaBB⇒aabB⇒aabb ✓.
+**Worked:** S → aSb | ab → S → ASB | AB, A → a, B → b → **S → AX | AB, X → SB, A → a, B → b**. Check aabb: S ⇒ AX ⇒ aX ⇒ aSB ⇒ aABB ⇒ aaBB ⇒ aabB ⇒ aabb.
 
-Quick recap: CFG = A → γ (one variable, any right side); design by generating matched parts together; LMD/RMD build the same tree in different orders — not ambiguity by itself; ambiguous = some string, two different trees; simplify ε → unit → useless, in that order; CNF = A → BC or A → a.
+> **Practice 4.5** Convert S → aSa | bSb | a | b to CNF.
+
+**Answer.** Add Cₐ → a, C_b → b. Then S → CₐSCₐ becomes S → CₐX₁, X₁ → SCₐ; similarly S → C_bX₂, X₂ → SC_b. **CNF: S → CₐX₁ | C_bX₂ | a | b, X₁ → SCₐ, X₂ → SC_b, Cₐ → a, C_b → b.** (Both grammars generate the same 30 strings up to length 7: the odd palindromes.)
 
 ---
 
 ## 5. Unit 4: Pushdown Automata
 
-### 5.1 What a PDA adds, and why
+### 5.1 What a PDA adds
 
-A **PDA is a finite automaton plus a stack**. The stack is the one new piece of memory — **unbounded**, but **last-in-first-out**: you can only push or pop the **top**. Picture a **spring-loaded plate dispenser**.
+A **PDA is a finite automaton plus a stack**: unbounded, but you can only **push** onto or **pop** from the **top**, like a spring-loaded plate dispenser.
 
-**Formally**, a PDA is a 7-tuple M = (Q, Σ, Γ, δ, q₀, Z₀, F): same as a DFA, plus **Γ** (the stack alphabet) and **Z₀** (the symbol the stack starts with, so it's never truly "nothing"). δ(q, a, X) = (p, γ) means: in state q, reading input a (or ε — no input consumed), with **X on top of the stack**, go to state p and **replace X with the string γ** (γ's leftmost symbol becomes the new top; γ = ε means "just pop", γ = YX means "push Y").
+<img alt="FA vs PDA block diagram" src="images/at-fa-vs-pda.svg" style="width:92%">
 
-**Two ways to accept** (equal in power — you can always convert one style of PDA to the other):
+**Formally** M = (Q, Σ, Γ, δ, q₀, Z₀, F): a DFA's parts plus **Γ** (stack alphabet) and **Z₀** (the initial stack symbol). δ(q, a, X) = (p, γ): in state q, reading a (or ε, reading nothing) with **X on top**, go to p and **replace X by γ** (γ = ε pops; γ = YX pushes Y). An **instantaneous description** is (state, input left, stack), e.g. (q0, aabb, Z₀), and one move is written ⊢.
 
-- **By final state:** input fully read, and the current state ∈ F (the stack can hold anything).
-- **By empty stack:** input fully read, and the stack is completely empty (state doesn't matter).
+**Two ways to accept** (equal in power): **by final state** (input used up, in a state of F) or **by empty stack** (input used up, stack empty).
 
-**Why the stack buys context-free languages, concretely:** for **aⁿbⁿ**, the PDA pushes one marker per `a`, then pops one marker per `b`; accept exactly when the stack returns to empty (or just Z₀) right as the input ends. The stack's LIFO order is exactly the right shape for **nesting**: the last thing opened is the first thing closed — same as brackets, same as a's-then-b's.
+**NPDA vs DPDA:** unlike finite automata, **non-deterministic PDAs are stronger** than deterministic ones (wwᴿ below needs guessing).
 
-### 5.2 Design recipes — practice all of these, they cover nearly every PDA question asked
+| | Finite automaton | Pushdown automaton |
+| --- | --- | --- |
+| Memory | current state only (finite) | state + unbounded LIFO stack |
+| Tuple | 5-tuple | 7-tuple (adds Γ, Z₀) |
+| Move depends on | state, input | state, input or ε, stack top |
+| Languages | regular | context-free (strictly more) |
+| Determinism | DFA = NFA | DPDA weaker than NPDA |
+
+**Why the stack helps:** for aⁿbⁿ, push one marker per a, pop one per b, accept when the stack is back to Z₀ exactly as the input ends. LIFO order is exactly the shape of nesting: the last thing opened is the first closed.
+
+### 5.2 Design recipes
 
 | Language | Stack idea |
 | --- | --- |
-| aⁿbⁿ | push on every a, pop on every b, accept when only Z₀ remains |
-| aⁿb²ⁿ | push **two** symbols per a (or require two b's to pop one) |
-| Balanced brackets | push on `(`, pop on `)` |
-| wcwᴿ (c = middle marker, deterministic) | push everything before c; after c, pop and match each symbol against input |
-| wwᴿ (no marker — needs **guessing**) | push the first half; **non-deterministically** guess "now we're at the middle" (an ε-move); pop and match the second half |
-| Equal number of a's and b's, any interleaving | push the **excess** symbol (whichever of a/b is currently ahead); when the opposite symbol arrives, **pop** (cancel one excess); accept when, after all input, only Z₀ remains |
+| aⁿbⁿ | push per a, pop per b, accept at Z₀ |
+| aⁿb²ⁿ | push **two** per a |
+| balanced brackets | push on `(`, pop on `)` |
+| wcwᴿ (c marks the middle) | push before c, after c pop and match (deterministic) |
+| wwᴿ (no marker) | push, **guess** the middle with an ε-move, then pop and match |
+| equal a's and b's, any order | push whichever symbol is in excess, pop when the other arrives |
 
-**Worked, verified design — equal a's and b's** (2022 Q4(a) style; this is the trickiest one of the set because order isn't fixed like aⁿbⁿ): one state q, stack alphabet {A, B, Z₀}.
+**Worked: equal numbers of a's and b's** (2022 Q4(a)). One working state q, stack symbols A, B, Z₀:
+
+<img alt="PDA for equal a's and b's" src="images/at-pda-equal.svg" style="width:66%">
 
 ```latex
 \begin{aligned}
-&\delta(q, a, Z_0) = (q, AZ_0) &&\text{first excess a} \\
-&\delta(q, b, Z_0) = (q, BZ_0) &&\text{first excess b} \\
-&\delta(q, a, A) = (q, AA), \quad \delta(q, b, B) = (q, BB) &&\text{more excess of the same symbol} \\
-&\delta(q, a, B) = (q, \varepsilon), \quad \delta(q, b, A) = (q, \varepsilon) &&\text{opposite symbol cancels one excess} \\
-&\delta(q, \varepsilon, Z_0) = (q_f, Z_0) &&\text{accept when no excess is left (final state } q_f\text{)}
+&\delta(q, a, Z_0) = (q, AZ_0), \quad \delta(q, b, Z_0) = (q, BZ_0) &&\text{first excess symbol} \\
+&\delta(q, a, A) = (q, AA), \quad \delta(q, b, B) = (q, BB) &&\text{more of the same} \\
+&\delta(q, a, B) = (q, \varepsilon), \quad \delta(q, b, A) = (q, \varepsilon) &&\text{cancel one} \\
+&\delta(q, \varepsilon, Z_0) = (q_f, Z_0) &&\text{nothing in excess: accept}
 \end{aligned}
 ```
 
-Trace `aabbab`: push A (a), push A (a) → AAZ₀; pop A (b) → AZ₀; pop A (b) → Z₀; push A (a) → AZ₀; pop A (b) → Z₀; ε-move to qf with Z₀ left → **accept**. (Verified by simulator on 14 test strings including `aabbab` ✓, `aabba` ✗ — every string with equal a/b counted accept, every unequal one rejected.)
+Trace `aabbab`: AZ₀, AAZ₀, AZ₀, Z₀, AZ₀, Z₀, then ε-move to qf: **accept**. `aabba` ends with AZ₀: reject.
 
-**Worked, verified design — wwᴿ, even palindromes over {a,b}** (needs non-determinism — this is *the* standard example of why NPDA > DPDA): push every symbol; **at some point** (guessed, via an ε-move — the PDA doesn't know where the middle is, so it tries every possibility in parallel), switch to popping, matching each new input symbol against the stack top; accept when input ends exactly as the stack returns to Z₀.
+**Worked: wwᴿ (even palindromes):** push in q0; at some point guess "this is the middle" (ε-move to q1); in q1 pop and match; accept at Z₀.
 
-```latex
-\delta(q_0, a, X) = (q_0, aX) \text{ (push, for } X \in \{a,b,Z_0\}),\quad \delta(q_0, \varepsilon, X) = (q_1, X) \text{ (guess: switch to popping)}
-```
-```latex
-\delta(q_1, a, a) = (q_1, \varepsilon), \quad \delta(q_1, b, b) = (q_1, \varepsilon), \quad \delta(q_1, \varepsilon, Z_0) = (q_f, Z_0)
-```
+<img alt="PDA for ww reverse" src="images/at-pda-wwr.svg" style="width:80%">
 
-(Verified: accepts ε, `aa`, `abba`, `aabbaa`; rejects `ab`, `aba`, `abab` — odd-length and mismatched strings correctly fail.)
+Accepts `abba`, `aabbaa`; rejects `aba`, `abab`. A deterministic PDA can't know where the middle is, which is why NPDA > DPDA.
 
-### 5.3 CFG → PDA — the standard, mechanical construction
+> **Practice 5.1** PDA for {aⁿb²ⁿ : n ≥ 1}.
 
-Any CFG can be turned into a PDA whose job is to **simulate a leftmost derivation on the stack**. One state, start the stack with S, accept by **empty stack**.
+**Answer.** Push two a's for each a, pop one for each b:
 
-1. **Expand rule**, one per production A → α: **δ(q, ε, A) = (q, α)** — replace variable A on top of the stack with its right-hand side, reading no input (this is the "guess which rule to apply" step — non-deterministic whenever A has more than one alternative).
-2. **Match rule**, one per terminal a: **δ(q, a, a) = (q, ε)** — if the top of the stack equals the current input symbol, consume both.
-3. Accept when input is used up and the stack is empty.
+- δ(q, a, Z₀) = (q, aaZ₀), δ(q, a, a) = (q, aaa)
+- δ(q, b, a) = (p, ε), δ(p, b, a) = (p, ε)
+- δ(p, ε, Z₀) = (f, Z₀), accept by final state f.
 
-**Worked example (2025 Q4(c)) — S → aSb | bSa | ε:**
+Trace `abb`: (q, abb, Z₀) ⊢ (q, bb, aaZ₀) ⊢ (p, b, aZ₀) ⊢ (p, ε, Z₀) ⊢ (f, ε, Z₀): accept.
 
-```latex
-\delta(q, \varepsilon, S) = \{(q, aSb),\ (q, bSa),\ (q, \varepsilon)\}, \qquad \delta(q, a, a) = \{(q, \varepsilon)\},\quad \delta(q, b, b) = \{(q, \varepsilon)\}
-```
+> **Practice 5.2** PDA for balanced parentheses.
 
-Trace `abab` (grammar derivation S⇒aSb⇒abSab⇒abab): expand S→aSb (stack: aSb), match a (stack: Sb), expand S→bSa (stack: bSab)... continue exactly as in the Unit 4 doc's full 8-step trace, ending with an empty stack exactly when input is exhausted: **accept**.
+**Answer.** δ(q, (, Z₀) = (q, (Z₀), δ(q, (, () = (q, (( ), δ(q, ), () = (q, ε), δ(q, ε, Z₀) = (f, Z₀). A `)` with no `(` on top has no move, so `())(` is rejected; `(())()` returns to Z₀ and is accepted.
 
-**Merits:** completely mechanical (works for *any* CFG, no cleverness needed), few rules, and the run **literally mirrors a leftmost derivation**, so correctness is obvious — it's the basis of top-down (LL) parsing. **Demerits:** non-deterministic whenever a variable has multiple alternatives (the PDA has to "guess" which one leads to acceptance); ε-moves mean the run length isn't bounded by input length; and acceptance-by-empty-stack needs converting if you want final-state acceptance instead (add a wrapper: push S on top of a fresh Z₀ at the start, pop to a final state at the end).
+> **Practice 5.3** (2025 Q4(b) style) What does this PDA accept, and how? δ(q0, a, Z₀) = (q0, aZ₀), δ(q0, a, a) = (q0, aa), δ(q0, b, a) = (q1, a), δ(q1, b, a) = (q1, a), δ(q1, c, a) = (q2, ε), δ(q2, c, a) = (q2, ε), δ(q2, ε, Z₀) = (q2, ε).
 
-Quick recap: PDA = FA + stack, 7-tuple; accept by final state or empty stack, equally powerful; NPDA > DPDA (wwᴿ is the standard proof — needs guessing the middle); design by push-the-opening/nested part, pop-the-closing part; CFG→PDA is purely mechanical: expand (ε-move, replace variable) + match (consume terminal, pop).
+**Answer.** a's are pushed; b's leave the stack alone (they replace a by a); each c pops one a; the last move pops Z₀. So **L = {aⁿbᵐcⁿ : n, m ≥ 1}, accepted by empty stack** (the stack becomes completely empty; q2 is not a final state). Trace `abc`: (q0, abc, Z₀) ⊢ (q0, bc, aZ₀) ⊢ (q1, c, aZ₀) ⊢ (q2, ε, Z₀) ⊢ (q2, ε, ε): accept. `abcc`: after the first c the stack is Z₀, and a second c has no move: reject.
+
+> **Practice 5.4** (Sample paper 2022) PDA for strings over {a, b} that do **not** contain `abab`.
+
+**Answer.** This language is **regular**, and a DFA is just a PDA that never touches its stack (every move keeps Z₀ as it is). Track how much of `abab` has just been matched (states 0 to 3), with 4 as a dead state:
+
+| State | a | b |
+| --- | --- | --- |
+| → \* 0 | 1 | 0 |
+| \* 1 | 1 | 2 |
+| \* 2 | 3 | 0 |
+| \* 3 | 1 | 4 |
+| 4 | 4 | 4 |
+
+As PDA moves: δ(i, x, Z₀) = (j, Z₀) for each table entry, accept by final state {0, 1, 2, 3}. (Note 3 on a goes back to 1, not 0: `abaa` still ends with `a`, the start of a new match.)
+
+### 5.3 CFG to PDA
+
+The PDA **simulates a leftmost derivation on its stack**. One state q, stack starts with S, accept by empty stack:
+
+1. **Expand:** for each rule A → α, add **δ(q, ε, A) = (q, α)**.
+2. **Match:** for each terminal a, add **δ(q, a, a) = (q, ε)**.
+
+**Worked (2025 Q4(c)):** S → aSb | bSa | ε:
+
+<img alt="PDA built from the CFG" src="images/at-pda-cfg.svg" style="width:56%">
+
+Trace `abab`: (q, abab, S) ⊢ (q, abab, aSb) ⊢ (q, bab, Sb) ⊢ (q, bab, bSab) ⊢ (q, ab, Sab) ⊢ (q, ab, ab) ⊢ (q, b, b) ⊢ (q, ε, ε): accept.
+
+**Merits:** mechanical, works for every CFG, one state, the run mirrors a leftmost derivation (the basis of top-down parsing). **Demerits:** non-deterministic (it must guess which rule to expand), ε-moves don't consume input, empty-stack acceptance may need converting, and left-recursive rules (A → Aa) can expand forever.
+
+> **Practice 5.5** Convert S → aSa | bSb | c to a PDA and trace `abcba`.
+
+**Answer.** δ(q, ε, S) = {(q, aSa), (q, bSb), (q, c)}; δ(q, a, a) = δ(q, b, b) = δ(q, c, c) = (q, ε); start stack S, empty-stack acceptance. Trace: (q, abcba, S) ⊢ (q, abcba, aSa) ⊢ (q, bcba, Sa) ⊢ (q, bcba, bSba) ⊢ (q, cba, Sba) ⊢ (q, cba, cba) ⊢ (q, ba, ba) ⊢ (q, a, a) ⊢ (q, ε, ε): **accept**. It accepts exactly wcwᴿ.
+
+> **Practice 5.6** Why can't a DPDA accept {wwᴿ}?
+
+**Answer.** While reading, a deterministic machine must decide at every symbol whether to keep pushing or start popping, but nothing marks the middle. After reading `ab`, the next `b` must be **popped** if the input is `abba` but **pushed** if it is `abbbba`, and the machine can't see ahead to know which. An NPDA guesses the middle on every branch at once and accepts if any guess works. With a marker (wcwᴿ) a DPDA is enough.
 
 ---
 
 ## 6. Unit 5: Turing Machines and Computability
 
-### 6.1 The TM: finally, enough memory for anything
+### 6.1 The Turing machine
 
-A **Turing machine** is a finite control plus an **infinite tape**, divided into cells, which the machine can both **read and write**, with a head that moves **left or right** one cell at a time. Picture a person with a pencil and eraser, working on an endless strip of paper, following a fixed rulebook that only ever looks at their current "mood" (state) and the one square under their eye. Turing's 1936 claim — the **Church–Turing thesis** — is that this captures *everything* that can ever be computed by any mechanical procedure.
+A **Turing machine** is a finite control with an **infinite tape** it can **read and write**, and a head that moves **left or right** one cell at a time. Think of a person with a pencil and eraser, working on an endless strip of paper, following a fixed rulebook. The **Church–Turing thesis** says this captures everything that can be computed by any mechanical procedure.
 
-**Formally**, M = (Q, Σ, Γ, δ, q₀, B, F): Σ = input alphabet, Γ = tape alphabet (includes Σ plus the blank B and any extra marker symbols you invent), δ: Q × Γ → Q × Γ × {L, R} (possibly undefined for some inputs — that's allowed, it just means the machine **halts** there). One move δ(q, X) = (p, Y, D): write Y over X, move the head one cell in direction D, enter state p.
+<img alt="Turing machine architecture" src="images/at-tm-arch.svg" style="width:68%">
 
-**Why it's strictly stronger than a PDA:** a PDA's stack is read-only in the sense that popping destroys information — once you've matched a's against b's and the stack is used up, you *can't* also check against c's; the information is gone. A TM can **move back and re-read, mark, and re-visit** any cell as many times as it wants, so it can check any number of independent conditions (a TM with **two** stacks is already as powerful as a full TM — that's the intuition for why "write + revisit" beats "push/pop only").
+**Formally** M = (Q, Σ, Γ, δ, q₀, B, F): Σ the input alphabet, Γ the tape alphabet (Σ, the blank B and any markers you invent), δ: Q × Γ → Q × Γ × {L, R} (may be undefined: then the machine **halts**). A move δ(q, X) = (p, Y, D) means: write Y over X, move in direction D, go to state p. It accepts if it halts in a final state.
 
-**Designing a TM — the general method:** think of the tape as scratch paper you're allowed to mark up. For a "match N things" problem (like aⁿbⁿcⁿ), the standard trick is: **mark one instance of each kind per round** (turn an unmarked a into X, the next unmarked b into Y, the next unmarked c into Z), **return** to where you started, and **repeat**; finally, check that nothing unmarked is left over.
+**Salient features:** unbounded memory; read and write anywhere; it may loop forever (the source of undecidability); a **universal TM** can simulate any TM from its description; multi-tape, two-way and non-deterministic variants all have the **same power**.
 
-**Worked, verified recipe 1 (the simplest possible TM, do this one first to build confidence) — binary increment (add 1 to a binary number):** move right to the end of the number; then move left, flipping every trailing `1` to `0` (that's a carry propagating), until you hit either a `0` (flip it to `1` and you're done — no more carry) or the blank at the very start (the number was all 1's, like `111→1000`: write an extra leading `1`).
+**Why a TM beats a PDA:** popping destroys information. After matching a's against b's the stack is used up, so the PDA cannot also check c's. A TM can go back, re-read and mark cells as often as it likes. (Even a PDA with **two** stacks is as strong as a TM.)
 
-```latex
-\delta(q_0, 0) = (q_0, 0, R), \quad \delta(q_0, 1) = (q_0, 1, R), \quad \delta(q_0, B) = (q_1, B, L)
-```
-```latex
-\delta(q_1, 1) = (q_1, 0, L), \quad \delta(q_1, 0) = (q_f, 1, R), \quad \delta(q_1, B) = (q_f, 1, R)
-```
+| | PDA | TM |
+| --- | --- | --- |
+| Memory | stack, only the top visible | tape, any cell reachable by moving |
+| Input | read once, left to right | on the tape, read and written, both directions |
+| Languages | context-free | recursively enumerable |
+| Determinism | NPDA > DPDA | NTM = DTM |
+| Halting | always halts on finite input | may loop forever |
 
-(Simulated: `1011→1100`, `0→1`, `111→1000`, `10→11`, `101→110` — every test correct. This is a genuinely useful TM to have internalised, since "TM to compute a function" questions are common and this is the easiest non-trivial one.)
+**How to design a TM:** treat the tape as scratch paper. For "match several things" problems: **mark one of each per round** (a → X, b → Y, c → Z), **walk back**, repeat, then check nothing unmarked is left.
 
-**Worked recipe 2 (the classic exam favourite) — aⁿbⁿcⁿ:** states q0 (find the next a to mark), q1 (skim right past marked stuff to find the next unmarked b), q2 (skim right to find the next unmarked c), q3 (skim all the way back left to the last mark), q4 (final check: once no more a's are left, confirm only Y's and Z's remain before the blank). See the Unit 5 doc for the complete transition table and an 18-step trace of `aabbcc` reaching accept, plus why `aabbc` (too few c's) and `abcc` (extra c's) both correctly get stuck with no valid move and reject. **This exact machine was simulated on every string over {a,b,c} up to length 7** and accepts precisely aⁿbⁿcⁿ.
+**Recipe 1, the easiest: binary increment** (add 1 to a binary number). Go right to the end; walk left turning trailing 1s into 0s (the carry); the first 0 (or the blank in front) becomes 1.
 
-### 6.2 Recursive, RE, and non-RE: three answers to "can a TM settle this?"
+<img alt="TM for binary increment" src="images/at-tm-inc.svg" style="width:80%">
 
-This is the first place the course asks not "can a machine do X" but **"can any machine ever settle whether X is true, for every input?"** — and the answer sorts languages into three tiers:
+`1011 → 1100`, `111 → 1000`, `10 → 11`.
 
-- **Recursive (decidable):** a TM exists that **halts on every input**, correctly saying yes or no. This is the gold standard — a true algorithm.
-- **Recursively enumerable (RE / semi-decidable):** a TM exists that halts and says **yes** on every string that's actually in the language — but on a string that **isn't**, it might say no, **or it might run forever**. You'll always eventually hear "yes" if the answer is yes; you might never hear anything if the answer is no.
-- **Non-RE:** **no** TM can even manage that much — for some strings truly in the language, every candidate machine fails to ever say yes.
+**Recipe 2, the exam favourite: aⁿbⁿcⁿ** (2025 Q5(b), sample paper 2022).
 
-```
-   All languages
-     ⊃ Recursively enumerable   (e.g. A_TM — "does M accept w?")
-         ⊃ Recursive              (all regular, all CFL, aⁿbⁿcⁿ, "is n prime")
-```
+<img alt="TM for a^n b^n c^n" src="images/at-tm-anbncn.svg" style="width:88%">
 
-**The one theorem worth memorising here:** **L is recursive if and only if both L and its complement are RE** (run a recogniser for each in parallel; whichever halts first gives you the answer, and since every string is in exactly one of L or its complement, one of them is guaranteed to halt). Consequence: if L is RE but **not** recursive (like the halting language), its complement **cannot** be RE either — that's *why* "TM does not halt" is a non-RE language, with no algorithm even able to confirm individual no-instances reliably.
+| State | a | b | c | X | Y | Z | B |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| q0 | q1, X, R | | | | q4, Y, R | | |
+| q1 | q1, a, R | q2, Y, R | | | q1, Y, R | | |
+| q2 | | q2, b, R | q3, Z, L | | | q2, Z, R | |
+| q3 | q3, a, L | q3, b, L | | q0, X, R | q3, Y, L | q3, Z, L | |
+| q4 | | | | | q4, Y, R | q4, Z, R | qf, B, R |
 
-### 6.3 Decidability of regular/CFL questions: the encouraging half
+Trace `aabbcc` in short: round 1 gives XaYbZc, round 2 gives XXYYZZ, then q4 reads Y, Y, Z, Z, blank: **accept**. `aabbc`: in round 2, q2 hits the blank looking for a c: no move, **reject**. The full step-by-step trace is in the Unit 5 doc.
 
-Before the bad news (TMs), the good news: for regular languages and CFLs, **almost everything you'd want to ask is decidable**, because the check always reduces to a search over something *finite* (states, or variables) that is guaranteed to terminate.
+> **Practice 6.1** TM for unary addition: input 1ᵐ01ⁿ, output 1ᵐ⁺ⁿ (e.g. 111011 → 11111).
+
+**Answer.** Turn the 0 into a 1 (now there's one 1 too many), then erase the last 1.
+
+| State | 1 | 0 | B |
+| --- | --- | --- | --- |
+| q0 | q0, 1, R | q1, 1, R | |
+| q1 | q1, 1, R | | q2, B, L |
+| q2 | qf, B, R | | |
+
+`111011`: becomes `111111`, then the last 1 is erased: `11111`.
+
+> **Practice 6.2** TM for {0ⁿ1ⁿ : n ≥ 1}.
+
+**Answer.** Same marking idea with two symbols:
+
+| State | 0 | 1 | X | Y | B |
+| --- | --- | --- | --- | --- | --- |
+| q0 | q1, X, R | | | q3, Y, R | |
+| q1 | q1, 0, R | q2, Y, L | | q1, Y, R | |
+| q2 | q2, 0, L | | q0, X, R | q2, Y, L | |
+| q3 | | | | q3, Y, R | qf, B, R |
+
+`0011` → X0Y1 → XXYY → q3 checks Y, Y, blank: accept. `001` gets stuck in q1 at the blank: reject.
+
+> **Practice 6.3** (2024 Q5(a), 2022 Q5(a) variant) TM that appends the reverse of w to w: `ab` → `abba`.
+
+**Answer.** Copy the original symbols from **right to left**, each to the end of the tape; that writes them in reverse order. Mark processed originals as X (for a) or Y (for b) and write copies as x or y, so the machine can tell them apart; restore all letters at the end.
+
+- **s:** move right over a, b; at the blank move left, go to f.
+- **f (find the rightmost unprocessed original, moving left):** a → write X, R, go to carry-a; b → write Y, R, go to carry-b; skip X, Y, x, y (move L); at the blank (nothing left) move R, go to c.
+- **carry-a / carry-b:** move right over X, Y, x, y; at the blank write x (or y), move L, go back to f.
+- **c (cleanup):** moving right, X → a, Y → b, x → a, y → b; at the blank halt (accept).
+
+`ab`: mark b, append y → `aYy`; mark a, append x → `XYyx`; cleanup → `abba`. (Simulated for every w over {a, b} up to length 7.)
+
+### 6.2 Non-deterministic TMs, TMs as function computers
+
+- **NTM:** several possible moves; accepts if any branch accepts. **No more powerful** than a DTM (a DTM tries all branches breadth-first), only possibly exponentially faster, which is where P vs NP comes from.
+- **Computing functions:** the input is on the tape, the tape at halting is the output (unary addition above, binary increment).
+
+### 6.3 Primitive recursive functions (asked almost every year)
+
+Built from the **basic functions**: zero Z(x) = 0, successor S(x) = x + 1, projections Pᵢⁿ(x₁, …, xₙ) = xᵢ, using only:
+
+- **Composition:** plug functions into functions.
+- **Primitive recursion:** f(x, 0) = g(x) and f(x, y + 1) = h(x, y, f(x, y)) (the value at y + 1 is built from the value at y).
+
+All primitive recursive functions are **total** and computable. Not every computable function is primitive recursive: the **Ackermann function** is total and computable but grows too fast. Adding the **μ (minimisation)** operator gives exactly the TM-computable functions.
+
+**How to prove f is primitive recursive:** write f using only already-known primitive recursive functions and the two operations. The decomposition *is* the proof.
+
+- **add:** add(x, 0) = P₁¹(x) = x; add(x, y + 1) = S(add(x, y)). Primitive recursion with g = P₁¹, h(x, y, z) = S(z).
+- **f(x, y) = 2x + y** (2024): f = add(add(x, x), y), a composition of add. Check f(3, 4) = 10.
+- **f(x, y) = xy + 2y** (2022): f = add(mult(x, y), mult(2, y)). Check f(3, 4) = 20.
+
+> **Practice 6.4** (Sample paper 2022) Show f(x, y) = x·y is primitive recursive.
+
+**Answer.** mult(x, 0) = Z(x) = 0; mult(x, y + 1) = mult(x, y) + x = add(P₃³(x, y, z), P₁³(x, y, z)) with z = mult(x, y). That is primitive recursion with g = Z and h(x, y, z) = add(z, x), and add is primitive recursive, so **mult is primitive recursive**.
+
+> **Practice 6.5** Show the factorial x! is primitive recursive.
+
+**Answer.** fact(0) = 1 = S(Z(0)); fact(y + 1) = (y + 1)·fact(y) = mult(S(y), fact(y)). Primitive recursion with a constant base and h(y, z) = mult(S(P₁²(y, z)), P₂²(y, z)), built from S, projections and mult. **Primitive recursive.**
+
+### 6.4 Recursive, RE and non-RE
+
+The question changes from "can a machine do X" to **"can any machine settle X for every input?"**
+
+- **Recursive (decidable):** a TM **halts on every input** with the right yes/no (a *decider*). Examples: every regular and context-free language, aⁿbⁿcⁿ, "is n prime".
+- **Recursively enumerable (RE, semi-decidable):** a TM halts and says **yes** on every member, but on non-members it may say no **or loop forever**. Example: A_TM = {⟨M, w⟩ : M accepts w}, the halting language HALT (simulate M; if it halts, say yes).
+- **Not RE:** no TM even recognises it. Example: the complement of HALT, the diagonal language L_d.
+
+<img alt="Recursive, RE and all languages" src="images/at-classes.svg" style="width:88%">
+
+**The theorem to remember:** **L is recursive if and only if both L and its complement are RE** (run both recognisers side by side; one must halt). So if L is RE but not recursive (HALT), its complement is **not even RE**.
+
+> **Practice 6.6** True or false: (a) the complement of a recursive language is recursive; (b) the complement of an RE language is RE; (c) A_TM is RE; (d) if L and its complement are both RE, L is recursive.
+
+**Answer.** (a) **True:** swap the decider's yes and no. (b) **False:** HALT is RE but its complement is not. (c) **True:** simulate M on w, say yes if it accepts. (d) **True:** the theorem above.
+
+### 6.5 Decidability for regular and context-free languages
+
+For regular languages and CFLs almost every question is **decidable**, because the check is a search over something finite (states or variables) that must end.
 
 | Question | Regular (DFA) | CFL (CFG) |
 | --- | --- | --- |
-| w ∈ L? | run the DFA — O(\|w\|) | CYK on the CNF grammar — O(\|w\|³) |
-| L = ∅? | is any final state reachable from the start? | is S a "generating" variable (can it reach a terminal string)? |
-| L finite? | does the reachable-and-useful part of the DFA contain a cycle? | does the variable-dependency graph have a cycle reachable from, and reaching back to, S? |
-| L₁ = L₂? | **decidable** — minimise both, compare | **undecidable** — CFLs aren't closed under complement/intersection, so the DFA trick breaks |
+| w ∈ L? | run the DFA, O(\|w\|) | CYK on the CNF grammar, O(\|w\|³) |
+| L = ∅? | can a final state be reached from the start? | does S generate some terminal string? |
+| L finite? | no cycle among the useful (reachable and co-reachable) states | no cycle in the variable dependency graph (after simplifying) |
+| L₁ = L₂? | **decidable**: minimise both and compare | **undecidable** |
 
-### 6.4 Undecidability, and the reduction technique
+### 6.6 The halting problem and reductions
 
-**The halting problem:** given a TM M and input w, does M halt on w? **Undecidable.**
+**Halting problem:** given a TM M and an input w, does M halt on w? **Undecidable** (Turing, 1936).
 
-**Proof, by diagonalisation (the ancestor of every undecidability proof — learn this shape cold):** suppose a decider H(M, w) always correctly answers. Build a new machine **D(M)**: run H(M, ⟨M⟩) — feed M **its own description** as input — and do the **opposite** of what H predicts: if H says "halts", make D **loop forever**; if H says "loops", make D **halt**. Now ask what D(⟨D⟩) does: whatever H predicted about it, D does the opposite, by construction. H is wrong. Contradiction — **no such H can exist.**
+**Proof by diagonalisation (learn this shape):** suppose a decider H(M, w) always answers correctly. Build D: on input ⟨M⟩, ask H(M, ⟨M⟩) and do the **opposite**: if H says "halts", loop forever; if "loops", halt. Now run D on ⟨D⟩. Whatever H predicts about D, D does the opposite. H is wrong, so it can't exist.
 
-**Once you have one undecidable problem, you get infinitely more for free, via reductions — this is the technique NPTEL spends a whole week on.** To prove a new problem B is undecidable, given some A already known undecidable:
+<img alt="Halting problem diagonalisation" src="images/at-halting.svg" style="width:82%">
 
-1. **Assume** a decider R for B exists.
-2. **Construct** (mechanically, always-halting construction — don't *run* anything yet) an instance f(x) of B from any instance x of A, such that **x ∈ A ⇔ f(x) ∈ B**.
-3. Feeding f(x) to R would decide A — but A is undecidable. **Contradiction.** So B is undecidable too.
+**Reductions (NPTEL spends a whole week here).** To prove a new problem **B** undecidable, using a problem **A** already known to be undecidable:
 
-**Worked example — E_TM = {⟨M⟩ : L(M) = ∅} is undecidable**, reduced from A_TM = {⟨M,w⟩ : M accepts w} (already known undecidable): given ⟨M, w⟩, build M_w that, on any input x, **ignores x**, runs M on **w**, and accepts iff M accepts w. Then L(M_w) is either Σ\* (if M accepts w) or ∅ (if it doesn't) — so testing "is L(M_w) empty?" directly answers "does M accept w?" A decider for E_TM would thus decide A_TM. Contradiction. **(The subtlety that trips people up: you never actually run M_w — you just describe it. The description-building step always halts, even though M_w itself might not.)**
+1. Assume a decider **R** for B exists.
+2. **Construct** (just write down, never run) from any instance x of A an instance f(x) of B with **x ∈ A ⇔ f(x) ∈ B**. This construction always halts.
+3. R applied to f(x) would decide A. Contradiction, so B is undecidable.
 
-### 6.5 Rice's theorem: the one-shot shortcut
+<img alt="Reduction picture" src="images/at-reduction.svg" style="width:95%">
 
-Notice every undecidable example so far was a question about **what language the TM recognises**, never about **how its code is written**. **Rice's theorem makes this official:**
+**Worked: E_TM = {⟨M⟩ : L(M) = ∅} is undecidable** (from A_TM). Given ⟨M, w⟩, build M_w: "on any input x, ignore x, run M on w, accept if M accepts". Then L(M_w) = Σ\* if M accepts w, and ∅ if not. So "is L(M_w) empty?" answers "does M **not** accept w?", and a decider for E_TM would decide A_TM. Contradiction.
 
-> **Any non-trivial property of the language L(M) of a Turing machine is undecidable.** ("Non-trivial" = not every TM has it, and not no TM has it — otherwise you could just always answer the same way without even reading the input.)
+The usual confusion: M_w may run forever when *run*, but *building its description* from ⟨M, w⟩ always finishes. Reductions only ever build.
 
-Proved the same way as §6.4 (reduce A_TM to it). **Use it as a one-line kill-shot** on the exam: "is L(M) empty / finite / regular / context-free / does it contain some specific string?" — all **undecidable by Rice's theorem**, no separate proof needed each time. **What it does *not* cover:** questions about the machine's *code itself* ("does M have ≤ 5 states?") are perfectly decidable — just read the description; Rice's theorem is only about semantic properties of what the machine *accepts*.
+> **Practice 6.7** Show {⟨M⟩ : M accepts ε} is undecidable.
 
-### 6.6 P, NP, NP-Hard, NP-Complete
+**Answer.** Reduce from A_TM. Given ⟨M, w⟩, build M_w as above (ignore the input, run M on w, accept if it accepts). M_w accepts ε ⇔ M accepts w. A decider for "accepts ε" would therefore decide A_TM, which is impossible. **Undecidable.**
 
-Among **decidable** problems, a second question matters: not "can it be solved" but "how fast". **P**: solvable in polynomial time. **NP**: a proposed solution can be **checked** in polynomial time (equivalently, solvable by a machine allowed to *guess* and then verify in polynomial time). **NP-Hard**: every problem in NP can be converted ("reduced", in polynomial time this time, not just "eventually") into it — i.e. it's *at least as hard* as the hardest thing in NP (it need not even be decidable: the halting problem is NP-Hard). **NP-Complete** = NP-Hard **and** in NP — the hardest problems genuinely *inside* NP (SAT was the first, proved by Cook–Levin in 1971; everything else, like CLIQUE, VERTEX-COVER, TSP-decision, is shown NP-complete by a polynomial-time reduction **from SAT or from each other**).
+### 6.7 Rice's theorem
 
-```latex
-P \subseteq NP \subseteq NP\text{-}Hard, \qquad NP\text{-}Complete = NP \cap NP\text{-}Hard
-```
+Every undecidable question so far was about **what language** a TM accepts, not about how it's written. **Rice's theorem** makes that general:
 
-Whether **P = NP** is the most famous open problem in computer science. Nobody has found a fast algorithm for any NP-complete problem, and nobody has proved one can't exist.
+> **Every non-trivial property of the language L(M) of a Turing machine is undecidable.** *Non-trivial:* some TMs' languages have it and some don't.
 
-Quick recap of Unit 5: TM = finite control + infinite read/write tape; recursive ⊂ RE ⊂ all; regular/CFL decision questions mostly decidable via finite search, but CFL-equivalence isn't; undecidability proofs are **reductions** — assume a decider for the new problem, build one for a known-undecidable problem using it, contradiction; Rice's theorem kills any non-trivial language-property question in one line; P ⊆ NP ⊆ NP-Hard, NP-complete = the overlap, P=NP open.
+**Proof idea:** same reduction from A_TM. Say ∅ doesn't have the property and some language L₀ = L(M₀) does. Given ⟨M, w⟩, build M′: "on input x, first run M on w; if it accepts, run M₀ on x". Then L(M′) = L₀ (has the property) if M accepts w, and ∅ (doesn't) otherwise. A decider for the property would decide A_TM.
+
+**Use it as a one-line answer:** "is L(M) empty / finite / regular / context-free / does it contain `ab`?" are all **undecidable by Rice's theorem**. **It does not apply** to questions about the machine itself, like "does M have 5 states?" (decidable: read the description).
+
+> **Practice 6.8** Decidable or undecidable? (a) {⟨M⟩ : L(M) is finite}; (b) {⟨M⟩ : M has at most 5 states}; (c) {⟨M⟩ : M halts on ε within 100 steps}; (d) {⟨D⟩ : D is a DFA and L(D) = ∅}; (e) {⟨M⟩ : L(M) is regular}.
+
+**Answer.** (a) **Undecidable** (Rice: non-trivial language property). (b) **Decidable** (count states; a property of the code, not the language). (c) **Decidable** (simulate exactly 100 steps; the bound makes it finite, and it is about the run, not L(M)). (d) **Decidable** (reachability in the DFA's graph). (e) **Undecidable** (Rice).
+
+### 6.8 P, NP, NP-hard, NP-complete
+
+Among decidable problems the next question is **how fast**.
+
+| Class | Meaning | Examples |
+| --- | --- | --- |
+| **P** | solvable by a deterministic TM in polynomial time | sorting, shortest path, 2-SAT |
+| **NP** | a proposed answer (certificate) can be **checked** in polynomial time; equivalently, an NTM solves it in polynomial time | SAT, CLIQUE, Hamiltonian path, subset sum |
+| **NP-hard** | **every** NP problem reduces to it in polynomial time: at least as hard as all of NP | NP-complete problems, also the halting problem (not even decidable) |
+| **NP-complete** | **NP-hard and in NP** | SAT (first one, Cook–Levin 1971), CLIQUE, VERTEX-COVER, TSP (decision) |
+
+P ⊆ NP, and NP-complete = NP ∩ NP-hard.
+
+<img alt="P, NP, NP-hard, NP-complete" src="images/at-p-np.svg" style="width:82%">
+
+**Proving X NP-complete:** (1) X ∈ NP (give a certificate and a fast checker); (2) reduce a known NP-complete problem (ultimately SAT) to X in polynomial time. Example: a 3-CNF formula with k clauses becomes a graph with one node per literal, edges between nodes in different clauses that don't contradict each other; the formula is satisfiable ⇔ the graph has a clique of size k. So SAT ≤ₚ CLIQUE and CLIQUE is NP-complete.
+
+**P = NP?** Open. Nobody has a polynomial algorithm for any NP-complete problem, and nobody has proved one can't exist.
+
+> **Practice 6.9** (2022 Q5(c), 2024) Explain P vs NP-hard, and show CLIQUE ∈ NP.
+
+**Answer.** **P:** problems solvable in polynomial time by a deterministic TM (sorting). **NP-hard:** problems to which every NP problem reduces in polynomial time; they need not be in NP or even decidable (the halting problem is NP-hard). If any NP-hard problem were in P, every NP problem would be in P, so P = NP. **CLIQUE ∈ NP:** the certificate is the list of k vertices; check every pair is joined by an edge, k(k − 1)/2 checks, polynomial.
+
+> **Practice 6.10** If someone finds a polynomial algorithm for SAT, what follows?
+
+**Answer.** SAT is NP-complete, so every NP problem reduces to it in polynomial time. Reduce, then run the fast SAT algorithm: every NP problem becomes polynomial. **P = NP.**
 
 ---
 
 ## 7. Do the 2025 paper, cold
 
-Now close this document and attempt the full 2025 endsem from the **Endsem Solved 2025** doc in this folder — but don't look at the answers yet. Give yourself the same time pressure as the real exam (about 36 minutes a question at 3 hours / 5 questions). Then mark yourself against the solved doc.
+Close this document and attempt the whole 2025 paper from the **Endsem Solved 2025** doc in this folder without looking at the answers. About 36 minutes per question (3 hours, 5 questions). Then mark yourself.
 
-**What you should be able to do by now, question by question:**
+| Question | You should now be able to | Section here |
+| --- | --- | --- |
+| Q1 | diagram vs table, NFA to DFA, minimisation | §2.2 to §2.4 |
+| Q2 | RE simplification, pumping lemma statement and limits, spot a secretly regular language | §3.1, §3.4 |
+| Q3 | CFG for a union, LMD/RMD/parse tree and ambiguity, Chomsky comparison | §1, §4.2, §4.3 |
+| Q4 | FA vs PDA, find a given PDA's language and acceptance mode, CFG to PDA | §5 |
+| Q5 | TM vs PDA, design a TM, recursive vs RE vs non-RE (plus decidability, Rice, P/NP if the paper leans NPTEL) | §6 |
 
-- **Q1 (any 2 of 3):** state diagram vs table, NFA→DFA subset construction, DFA minimisation.
-- **Q2:** RE simplification by identities, state + apply the pumping lemma (and spot when a language is secretly regular).
-- **Q3:** design a CFG for a union-of-two-languages style description, LMD/RMD/parse tree + comment on ambiguity, Chomsky hierarchy comparison.
-- **Q4:** FA vs PDA (memory + power), trace/analyse a given PDA's transitions to find its language and acceptance mode, CFG→PDA mechanical conversion.
-- **Q5:** TM architecture vs PDA, design a TM (aⁿbⁿcⁿ-style), recursive vs RE vs non-RE — **and now also:** decidability of regular/CFL properties, reductions, Rice's theorem, P vs NP-Hard, if the paper leans NPTEL-style this year.
-
-Wherever you got stuck, that's your highest-priority redo in Hour 12 — not a topic you already have.
+Wherever you got stuck is your Hour 12 redo, not the topics you already have.
 
 ---
 
-## 8. The cheat sheet — read this once tonight, once tomorrow morning
+## 8. Cheat sheet (tonight, and again tomorrow morning)
 
-**The hierarchy (the spine of the whole subject):** Regular ⊂ Context-free ⊂ Context-sensitive ⊂ RE, matched to FA ⊂ PDA ⊂ LBA ⊂ TM, matched to grammar types 3 ⊂ 2 ⊂ 1 ⊂ 0.
+**The spine:** Regular ⊂ Context-free ⊂ Context-sensitive ⊂ RE; FA ⊂ PDA ⊂ LBA ⊂ TM; grammar types 3 ⊂ 2 ⊂ 1 ⊂ 0.
 
-**The construction recipes, one line each:**
+**Recipes, one line each:**
 
-- **DFA design:** ask "what's the minimum info I must remember about the string-so-far?" — one state per distinct answer.
-- **NFA → DFA:** DFA states = sets of NFA states; start = {NFA start}; next = union of δ over the set; final if the set contains an NFA final state.
-- **Minimise a DFA:** split final/non-final, then repeatedly split any group whose members disagree on *which group* they land in on some symbol, until stable.
-- **FA → RE (Arden):** one equation per state (+ ε for the start state), solve with R = Q + RP ⇒ R = QP\*, answer = sum over final states.
-- **Pumping lemma (non-regularity):** assume regular, pick w ∈ L with |w| ≥ p cleverly, show every valid split xyz fails for some i, contradiction.
-- **CFG design:** generate matched/nested parts together, outside-in; union of languages = alternative top-level productions.
-- **CNF conversion:** simplify (ε → unit → useless) → isolate lone terminals → break long bodies into a chain.
-- **PDA design:** push the "opening"/growing part, pop on the "closing"/matching part; unordered matching (equal a's/b's) = push whichever symbol is currently in excess, pop to cancel.
-- **CFG → PDA:** expand (ε-move, replace a variable with one of its right sides) + match (consume a terminal that equals the stack top); accept by empty stack.
-- **TM design:** mark-and-revisit — turn processed symbols into markers (X, Y, Z, …), sweep back and forth, finally verify nothing unmarked remains.
-- **Prove f(x,y) primitive recursive:** decompose it using only Z, S, projections, add, mult, composition and primitive recursion — write the decomposition out, that *is* the proof.
-- **Prove a TM-language problem undecidable:** reduce a known-undecidable problem to it (assume a decider, build one for the known problem using it, contradiction) — or cite **Rice's theorem** directly if it's a non-trivial property of L(M).
-- **Prove NP-completeness:** show it's in NP (give a poly-time-checkable certificate) + show it's NP-Hard (a poly-time reduction *from* a known NP-complete problem, usually tracing back to SAT).
+- **DFA design:** one state per "thing I must remember about the string so far".
+- **NFA to DFA:** states are sets; start {q₀}; next = union of δ over the set; final if it contains an NFA final.
+- **Minimise:** split final / non-final; keep splitting groups whose members land in different groups; stop when stable.
+- **Arden:** one equation per state (+ ε at the start); R = Q + RP ⇒ R = QP\*; answer = sum over final states.
+- **Pumping lemma:** assume regular, pick w with |w| ≥ p, y sits in the first p symbols, some i breaks it, contradiction. Never proves regularity.
+- **CFG design:** generate matched parts together, outside in; union = S → S₁ | S₂.
+- **Simplify:** ε-rules, then unit rules, then useless symbols (non-generating, then unreachable).
+- **CNF:** simplify, replace terminals in long bodies by Cₐ, break long bodies into a chain.
+- **PDA design:** push the opening part, pop on the matching part; "equal counts" = push the excess.
+- **CFG to PDA:** expand δ(q, ε, A) = (q, α), match δ(q, a, a) = (q, ε), empty stack.
+- **TM design:** mark one of each per round, walk back, repeat, check nothing is left.
+- **Primitive recursive:** write f from Z, S, projections, add, mult with composition and primitive recursion.
+- **Undecidable:** reduce A_TM (or HALT) to it, or cite Rice if it's a non-trivial property of L(M).
+- **NP-complete:** in NP (certificate) + a polynomial reduction from a known NP-complete problem.
 
-**Writing for full marks:** state the formal definition/theorem first (examiners give marks just for this), then the worked construction with every intermediate step shown (not just the final table), then a **verification** line ("check with these strings/examples") — almost every 2025 question explicitly asked for this last part, and it's free marks if you remember to include it.
+**Writing for full marks:** formal definition or theorem first; then the construction with every intermediate step (tables, not just the final answer); then a **verification** line with a few strings. Almost every 2025 question asked for that last part.
 
-Good luck. You started this morning never having seen a DFA — by tonight you've built DFAs, NFAs, REs, CFGs, PDAs and TMs by hand, and know the one undecidability proof that every other undecidability proof in the subject copies. That's the whole syllabus.
+You started this morning never having seen a DFA. By tonight you've built DFAs, NFAs, REs, CFGs, PDAs and TMs by hand, and you know the one undecidability proof every other one copies. That's the whole syllabus.
