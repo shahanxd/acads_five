@@ -9,3 +9,4 @@ tools/cnlab/*.html
 tools/cnlab/render_cache.npz
 tools/cnlab/shots/
 tools/cnlab/__pycache__/
+__pycache__/
