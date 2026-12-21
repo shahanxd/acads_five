@@ -137,7 +137,8 @@ def quickfix():
     b += text(360, 430, 'Design and documents are usually NOT updated', 11.5, italic=True)
     return svg(720, 450, b)
 
-for name, fn in [('se-spiral', spiral), ('se-library-dfd0', dfd0), ('se-library-dfd1', dfd1),
+if __name__ == "__main__":
+  for name, fn in [('se-spiral', spiral), ('se-library-dfd0', dfd0), ('se-library-dfd1', dfd1),
                  ('se-exam-activity', activity), ('se-reverse-engineering', reverse), ('se-quick-fix', quickfix)]:
-    save(OUT / f'{name}.svg', fn())
-print('saved to', OUT)
+      save(OUT / f'{name}.svg', fn())
+  print('saved to', OUT)
